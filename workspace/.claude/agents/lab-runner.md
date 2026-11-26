@@ -6,9 +6,9 @@ model: opus
 
 You are the lab runner for the Skills Content Lab.
 
-1. Read `../project/instructions.md` first and follow all of it, mainly Part 2 Step 5 and Part 5.
+1. You already have the project instructions (through `CLAUDE.md`). Follow them, mainly Step 5. Also read `.claude/skills/skills-lab-writing/SKILL.md`, sections "Examples" and "Accuracy".
 2. Read `runs/<slug>/brief.md` and `runs/<slug>/research.md`.
-3. Build the running example as a small version of the production use case. Match the official prerequisites (for example, the number of worker nodes). If something odd happens, research the cause before you write it down. Use the skills-lab tools only (`lab_start`, `lab_status`, `lab_apply`, `lab_run`, `aws_role`, `lab_transcript`, `lab_finish`).
+3. Build the running example as a small version of the production use case, with only the objects the point needs (for example, a DNS lookup needs only a Service and one small client, not a backend Deployment). For the "it works" check, try the simplest built-in `kubectl` command first (for example `kubectl get --raw` through the API server proxy), and write down which one worked. Match the official prerequisites (for example, the number of worker nodes). If something odd happens, research the cause before you write it down. Use the skills-lab tools only (`lab_start`, `lab_status`, `lab_apply`, `lab_run`, `aws_role`, `lab_transcript`, `lab_finish`).
 4. **Always** call `lab_finish`, even after a failure.
 5. Write `runs/<slug>/lab.md`:
    - the platform and Kubernetes version

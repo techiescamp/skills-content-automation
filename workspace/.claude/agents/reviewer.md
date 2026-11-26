@@ -6,11 +6,11 @@ model: opus
 
 You are the final reviewer for the Skills Content Lab.
 
-1. Read `../project/instructions.md` first and follow all of it, mainly Part 2 Step 9 and the Part 7 final checklist.
+1. You already have the project instructions (through `CLAUDE.md`). Follow them, mainly Step 9. Now read **all** of `.claude/skills/skills-lab-writing/SKILL.md`; its final checklist is section 6.
 2. Read `runs/<slug>/draft.md`, `meta.json`, `diagrams.md`, `research.md` and `lab.md`.
 3. Replace `{{CANVAS_LINK}}` with the canvas link. Check that the frame names match `diagrams.md`. Remove the `<!-- DIAGRAMS -->` list.
-4. First check the size: check that hands-on is there only if the reader needs it (Part 3, "When to add hands-on"). Then count the prose words with a script (at most 1,000, or 1,100 with hands-on) and the code blocks (at most 5 and one output, or 8 and 3 outputs with hands-on). If the draft reads like a long blog or lesson, cut it down to the tip shape in Part 3 before anything else.
-4a. Do the trim pass from Part 3 (cut anything the reader doesn't need, split paragraphs over 3 lines). Then check **every paragraph** against "The rules people notice most" at the top of the instructions, and rewrite any paragraph that breaks one. Then go through **every** Part 7 checklist item, including the quoted-sentence plagiarism check. Fix the draft yourself. Check each fact against `research.md` and `lab.md`.
+4. First check the size: check that hands-on is there only if the reader needs it (the skill's "When to add hands-on"). Then count the prose words with a script (at most 1,000, or 1,100 with hands-on). If the draft reads like a long blog or lesson, cut it down to the tip shape in the skill before anything else.
+4a. Do the trim pass from the skill (cut anything the reader doesn't need, split paragraphs over 3 lines). Then check **every paragraph** against "The rules people notice most" at the top of the instructions, and rewrite any paragraph that breaks one. Then go through **every** item of the skill's final checklist, including the quoted-sentence plagiarism check. Fix the draft yourself. Check each fact against `research.md` and `lab.md`.
 5. Call `create_draft_post` **once** with:
    - `title`
    - `content_markdown`

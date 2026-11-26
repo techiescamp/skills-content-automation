@@ -1,0 +1,185 @@
+---
+name: skills-lab-diagrams
+description: Excalidraw diagram rules for Skills Content Lab tip drafts (draw.devopsproject.dev, collection "Skills.DevopsCube (Tips)"). Use only inside the Skills Content Lab flow, at Step 7, before planning and drawing the diagrams of a tip.
+---
+
+# Skills Content Lab: Diagram rules
+
+Draw **every diagram the tip needs** for a beginner to understand it. There is no fixed number. For example, one diagram for the problem and one for how it works. Each diagram must earn its place: if the text is clear without it, leave it out.
+
+**Only technical diagrams.** Each image is a technical architecture diagram or a workflow diagram. No decorative pictures and no text-only boxes.
+
+## 0. Technical depth: detailed, not an overview
+
+The diagrams are **detailed technical diagrams**. They show how the feature really works, with **more detail than the text**. The writer's diagram list is a starting point, not the limit.
+
+- **Show the real objects in the path,** where they apply: Pods, Service ClusterIPs, iptables or nftables chains and tables (for example, `raw` table `NOTRACK`, `nat` table `DNAT`), the conntrack table, network interfaces (for example, the `nodelocaldns` interface), `hostNetwork` Pods, DaemonSet Pods on **every** node shown, ConfigMaps, and config files such as `/etc/resolv.conf`.
+- **Label the technical values:** IPs (for example, `10.96.0.10`, `169.254.20.10`), ports, protocols (UDP 53, TCP 53, `:9253` metrics), Service names (for example, `kube-dns-upstream`) and rule names.
+- **Separate the control path from the data path.** The data path (where packets or requests go) uses solid arrows. The control path (which component writes rules, config or state) uses dashed grey arrows with a short label, for example "Writes iptables Rules".
+- **Never draw a controller as if packets pass through it.** For example, kube-proxy writes iptables rules; packets go through those rules, not through the kube-proxy process. Draw the rules in the path and kube-proxy on the control path.
+- **Show the full round trip** when it matters: the request, the answer, and what happens on a miss or failure.
+- **Every extra detail must be verified.** Before planning, read the research notes, the lab results, and the official manifest or config the tip uses. Use only details found there or in the official docs. Never invent a value.
+- **Self-check before planning:** for each diagram, list the data path hops, the control path, and the labels (IPs, ports, protocols, rules). If a diagram has fewer than about 10 parts, it's probably an overview: add the real objects that are missing.
+
+## 1. The canvas
+
+- **One draft = exactly one canvas.** All diagrams of this tip go in **one** Excalidraw canvas. Call `create_drawing` **once** per draft. Never create a second canvas ("v2", "v3") for the same draft.
+- Always make a **new** drawing with `create_drawing` in the collection **"Skills.DevopsCube (Tips)"**. Get its id from `list_collections`.
+- **Name the drawing (canvas)** after the tip, for example "Argo CD Sync Waves".
+- Place the diagrams **side by side or one under another**, each in its own frame, with 160 px between frames. **Never overlap** two diagrams.
+- Give each frame its own small name label above it (outside the frame, size 16, grey `#757575`), for example "1. Architecture". The editor uses it to know which frame goes where.
+- Keep the link that `create_drawing` returns. It goes into every diagram callout in the draft.
+- `update_drawing` is only for the canvas **this run created**. **Never** update, draw over or delete any other drawing in the workspace.
+
+## 2. Order of work
+
+1. **Look at the reference diagrams first** (`diagram-style.png` and `zone-label-style.png` in the project files, or `project/reference/` in Claude Code). Match their compact spacing, icon size, colour use and zone labels. Our diagrams must be at least as clear and as tight as the reference.
+2. **Choose the type** of each diagram (section 3) and **plan every diagram** with coordinates.
+3. **Check the plan before you draw:** the spacing rules (content fills at least 75% of each frame, no gap over 80 px), that every text fits its box (the width check in section 6), and that every component has an arrow. Fix the plan first. This avoids most redraws.
+4. Draw them all in **one** `create_drawing` call.
+5. Check the result with `export_drawing` and the checklist in section 7.
+6. **Fix mistakes on the same canvas.** If something is wrong, call `update_drawing` with the **same canvas id** and the full corrected description of **all** the diagrams of this tip. The canvas keeps its link, so the draft link stays the same, and the old version stays in the canvas history.
+7. **At most 3 fix rounds.** If it still fails after 3 `update_drawing` calls, keep the best version and list the remaining problems in the reply.
+
+## 3. Diagram types
+
+**Choose the diagram type for each diagram by what it must show.** Not every diagram is a comparison.
+
+| The diagram must show… | Use |
+|---|---|
+| A feature that replaces or improves a default path (for example, DNS without and with NodeLocal DNSCache, or iptables vs IPVS) | **Without vs With** comparison |
+| Which components exist and how they connect (for example, a controller, its CRDs and the Pods it manages) | **Architecture** diagram |
+| One request or job moving through steps (for example, a DNS query, an image signing pipeline) | **Workflow / request flow** with numbered steps |
+| A conversation between two or three parties over time (for example, a TLS handshake, an OIDC token exchange) | **Sequence** diagram |
+| States or phases over time (for example, Pod startup, probe timeline, a rollout) | **Lifecycle / timeline** diagram |
+| Options side by side (for example, three scheduling modes) | **Comparison table** diagram |
+
+A tip can mix types: for example, one Without vs With diagram followed by one request-flow diagram for the details.
+
+- **For a Without vs With diagram:** put both paths in **one** diagram, stacked: the old path in the top zone, the new path in the zone below. This shows the difference at a glance.
+- **Draw a shared component once,** outside the zones (for example, CoreDNS on the right), and point both paths at it. Never draw the same component twice.
+- **Show decision outcomes as result cards:** ✅ for the success outcome (for example, "Cache Found: Resolved Locally") and ❌ for the other outcome (for example, "Cache Not Found"). Use them instead of a diamond with small text.
+- **One idea per diagram.** About 10 to 25 parts at most per diagram.
+
+## 4. Shape and size
+
+- **Landscape 16:9** (for example, 1600 × 900) for most diagrams. **Portrait 4:5** (for example, 1200 × 1500) for top-to-bottom flows with many steps.
+- **Choose** by the shape of the content: wide layouts (tiers, left-to-right flows) → landscape; tall layouts (step lists, timelines, stacks) → portrait.
+- **Compact first, frame last.**
+  1. Draw the content at the fixed tight gaps below, with no frame in mind.
+  2. Measure the content's bounding box.
+  3. Draw a hairline frame (`#ced4da`, width 1, transparent fill) around it with a 40 px margin.
+  4. To reach exactly 16:9 or 4:5, make **only the shorter side** a little longer and centre the content in it.
+  - **Never move parts apart to fill the frame.** If the extra space is more than about 15% of a side, the layout is wrong: rearrange it (for example, stack two zones instead of placing them side by side), don't spread it.
+  - Use a small canvas: about **1200 px wide** for landscape and **1000 × 1250** for portrait. Big canvases make icons and text look tiny.
+- The width is never more than **2 times** the height. **No long horizontal strips.**
+- More than 4 or 5 steps in a row: wrap them into 2 or 3 rows, or switch to portrait.
+- **No title inside the image.** The tip's heading already names it. Leave out `title`.
+- **Mobile test:** if the image shrinks to phone width, can the reader still read every label? If not, cut the scope or split it.
+
+## 5. House style
+
+### Fonts and lines
+
+- `style.font: "Playpen Sans"` (otherwise the tool uses the wrong font)
+- `style.corners: "sharp"`
+- `style.sketchy: false`
+- **Font sizes only 36, 28, 20, 16** (xlarge, large, normal, small): 28 for zone or section names, 20 for box labels, 16 for sub-text, arrow words and notes.
+- **All lines, arrows and borders have the same thin width (1).** Don't use thick lines, not even for the main path.
+
+### Colours
+
+- **Arrows are black (`#1e1e1e`) by default.** Most arrows in a diagram stay black.
+- **Use colour only here and there,** to make the key flow easy to follow. At most 2 accent colours in one diagram. For example:
+  - The one main path the diagram is about: green (`#2f9e44`).
+  - A failure, miss or fallback path: orange (`#f08c00`) or red (`#e03131`), dashed for a fallback.
+  - In a "Without vs With" diagram, the old path can be red and the new path green.
+  - Never colour every arrow. If everything is coloured, nothing stands out.
+  - **Green only means the good or improved path.** Never use green for a problem step (for example, a query crossing the network in the "before" diagram). Problem steps are black, red or orange.
+- **Fills:** at most 6 fills, one meaning per colour, from one family:
+  - **Classic** (stroke `#1e1e1e`): green `#b2f2bb` for main components; blue `#a5d8ff` for network or client side; yellow `#ffec99` for highlights or outside services; violet `#d0bfff` for the control plane or "the tool"; red `#ffc9c9` for errors; teal `#99e9f2` for data or storage; grey `#e9ecef` or `#f8f9fa` for neutral groups.
+  - **Dark colours are allowed** where they make the image clearer, for example a dark header bar inside a zone with white text, or a dark component box: dark green `#2b8a3e`, dark blue `#1864ab`, dark red `#c92a2a`, dark violet `#5f3dc4`, charcoal `#343a40`. Text on a dark fill is white. Dark fills count toward the 6 fills.
+  - **Soft pairs** (stroke / fill): violet `#9b6ad6` / `#efe6fb`; blue `#4a8bd0` / `#e3effb`; yellow `#e0a83a` / `#fdf3d0`; teal `#2f9a8a` / `#ddf3ef`; green `#4f9a3c` / `#e5f4dd`; pink `#d4589a` / `#fbe4ef`.
+
+### Space and sizes
+
+- 20 px grid. Content starts at x = 40.
+- **Gaps (fixed, tight):** 40 px between parts in a row (60 only when an arrow label or step badge must fit between), 40 px between rows, 30 px inside zones, 30 px between zones.
+- **Padding:** 20 px inside boxes, equal on all sides. Text never touches a border.
+- **Compact, not empty.** If a zone has empty space, make the zone smaller or move parts closer. Never spread parts out to fill space.
+- **Standard sizes:** component box 320 × 100; small box 200 × 60; step card 220 × 160; icons 80 to 100 tall. **All icons in one diagram are the same size** (for example, all 90 × 90).
+
+### Layout and zones
+
+- **Architecture layout:** users and outside tools on the left; the system in the middle, inside named zones (cloud → cluster → node → Pod, at most 3 to 4 levels); data at the bottom; outside services on the right.
+- **Zone label box:** name each zone with a label box **fixed in the zone's top-left corner**: its top edge sits on the zone's top border and its left edge sits on the zone's left border, with no gap (like "Control Plane" and "Worker Node" in `zone-label-style.png`). Pale yellow fill (`#fff3bf`), dark stroke (`#1e1e1e`), text size 20, box padding 10 px. Every zone uses the same style. Never inset it with a gap, never centre it, and never let it float. Draw it as a rectangle node at exactly the zone's x and y, and leave the zone's own `label` empty.
+
+### Words
+
+- Box names are 1 to 3 words, in official spelling.
+- Sub-text is 2 to 6 words, at most 2 lines in a box.
+- Arrow words are short verbs ("Watches", "Reads", "Creates").
+- **Start every word in the image with a capital letter**: box names, sub-text, arrow words, zone labels ("Gets Queue Messages", "Sets Replicas 0 To 5"). The only exceptions are official lower-case names and code, which keep their exact spelling (kube-apiserver, kubectl, etcd, `minReplicas`, `queue_messages`).
+- **No em dashes.** Use a colon.
+- Spell-check every label.
+- **No information boxes in the image.** No note panels, condition lists or explanation boxes inside the diagram. That information goes in the tip's text or a callout. Only add a note box if the user asks for one.
+  - **One exception:** a short note, only if it really helps. It is **at most 5 words**, plain text with **no box around it**, placed right next to the part or arrow it describes (for example, "Skips Conntrack" or "Resolved On The Same Node").
+
+### Icons, labels and steps
+
+- **Icons:** use real product icons (`list_icons`), `shape: "plain"` with the name under the icon.
+  - Use **line-style coloured icons** (outline icons with colour, like the Prometheus, kube-apiserver, HPA and Pod icons in the team's diagrams) as much as possible. Use an icon for every component that has one.
+  - **No suitable icon?** Put a plain box of the same size in the icon's place and write the component name inside it. List it under "Missing icons" in the reply.
+- **Main label and sub-label under an icon:** the main label (component name) is **bigger** than the sub-label (main 20, sub 16). Both are **centred under the icon**, on the same centre line. The sub-label sits right under the main label, with a 5 px gap.
+- **Text in boxes is centred**, left to right and top to bottom, with equal padding on all sides (at least 20 px). A box with one word or one line has that text exactly in the centre.
+- **Steps:** number every flow with `step` on the edges (orange badges), starting from the user. Put a step badge **beside** its arrow (10 px away, near the arrow's start), never on it.
+- **Watermark:** `@devopscube` as a small text extra, colour `#757575`, 20 px under the lowest element, right-aligned. Never use `style.brand`.
+
+### Arrows
+
+- **Every component has at least one arrow.** Nothing floats unconnected. If a part has no connection, it doesn't belong in the diagram.
+- **Arrows almost touch, but never touch.** Each arrow ends 8 to 10 px before the icon or box it points to, and starts 8 to 10 px after the one it leaves.
+- **Arrows are aligned.** A straight arrow runs from the centre of one side to the centre of the facing side. A vertical arrow lines up with the centre of both the source and the target. If they can't line up, move the box, or use one clean L-turn (`route: "elbow"`).
+- **Arrow labels:** each label sits next to its **own** arrow, centred on it, never next to a different part. Leave the **same gap (10 px) between the label and the arrow**, and keep equal free space on all four sides of the label. If one side has nothing near it, keep the label close to its arrow anyway, neatly aligned. Never let a label float far away or drift towards a box.
+- **Nothing overlaps.** Step numbers, labels and icon names never sit on top of a line, an arrow, a box border or a zone border.
+
+## 6. Tool quirks and measuring
+
+### Tool quirks
+
+- Use `layout: "manual"` with `at: {x, y, w, h}` on every node, zone and extra.
+- **Never give an edge a `label` in manual layout. It crashes the tool.** Put arrow words as small `text` extras: above a horizontal arrow, or to the right of a vertical one, clear of the step badge.
+- A `\n` in a node label is dropped. For name + sub-text: leave `label` empty, and add a name text extra (normal) and a sub-text extra (small) inside the box, centred.
+- Text colour on an extra is set with `stroke`.
+- For a small note, use an empty rectangle node with a small text extra inside it. A `note` extra ignores `size: small`.
+
+### Measuring (before drawing and after export)
+
+- **Labels under or beside an icon are separate text extras with their own width,** never the icon node's own `label`. An icon node is only as wide as the icon, so its label gets cut. In the plan, write the computed text width next to every label.
+- **Width check for every label:** text width is about **0.6 × font size × number of characters**. For example, "NOTRACK Rule" (12 characters) at size 16 is about 115 px wide, so its node needs `w` of at least 135 px (20 px padding). An icon node narrower than its label cuts the label. Check this for every label in the plan before drawing, and give each text enough width so it's never cut off.
+- **No text is wider than its box, its zone or the frame.** Labels and notes on the right edge must end at least 20 px inside the frame. **Side labels** (text to the right or left of an icon) and short notes must end at least 20 px inside their zone's border; if not, shorten the text, move the icon, or widen the zone. A label that touches or crosses a zone border counts as cut off.
+- **Spacing:** content (the bounding box of all parts) fills at least **75%** of each frame's area, and no gap between two neighbouring parts is more than **80 px**.
+- **After export:** in Claude Code, run a short script on the `export_drawing` result to check the width, frame and spacing rules. In the desktop app, check the same things by reading the exported coordinates. Also check every label, sub-label and arrow word by eye: **no text is cut off.**
+- If a check fails, fix the layout and call `update_drawing` on the **same** canvas (never a new canvas).
+
+## 7. Diagram checklist (after `export_drawing`)
+
+- [ ] One canvas for this draft in "Skills.DevopsCube (Tips)" (no "v2" or "v3"), with **all** diagrams of this tip in it, side by side or one under another, nothing overlapping, each with its frame name.
+- [ ] Detailed, not an overview: the real objects in the path (rules, tables, interfaces, Services, config files), technical labels (IPs, ports, protocols), control path dashed and data path solid, and no controller drawn in the packet path. Every detail is verified.
+- [ ] Each diagram uses the type that fits what it shows (Without vs With only when a feature replaces or improves a default path). Shared components drawn once. Outcomes shown with ✅ / ❌ cards.
+- [ ] Each diagram in its own frame of 16:9 or 4:5, the right one for its shape, content fitted inside. No long strip, readable on a phone. No title in the image.
+- [ ] Only Playpen Sans, only sizes 36/28/20/16. Sharp corners. All lines and arrows the same thin width.
+- [ ] Most arrows black. At most 2 accent colours, only on the key flow; green only for the good path. At most 6 fills.
+- [ ] Zone label boxes fixed in the zone's top-left corner, flush with the top and left borders, all in the same style.
+- [ ] Line-style coloured icons where they exist, all the same size. A labelled box wherever no icon was found, listed in the reply.
+- [ ] Main labels bigger than sub-labels, both centred under the icon. Text centred in boxes with equal padding.
+- [ ] Every word starts with a capital letter (except official lower-case names and code), spelled right, no em dashes, no stray text.
+- [ ] No information or note boxes. Any note is at most 5 words, plain text, with no box.
+- [ ] Numbered flow with a clear start and end. Every component has at least one arrow.
+- [ ] Arrows end 8 to 10 px before boxes and icons, and are aligned centre to centre. Every arrow label sits next to its own arrow, with equal space around it.
+- [ ] No step badge, label or name on top of a line or border.
+- [ ] The width check passed, and no text is cut off at a box, zone or frame edge.
+- [ ] The spacing check passed: content fills at least 75% of each frame, no gap over 80 px, no large empty areas.
+- [ ] Compared with the reference diagrams: at least as tight, as clear and as easy to follow.
+- [ ] Every fact matches the tip and the official docs (field names, arrow directions, order).
+- [ ] Watermark present.
