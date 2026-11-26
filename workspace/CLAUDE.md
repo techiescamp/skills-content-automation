@@ -37,10 +37,11 @@ Use only this project's instructions, the topic, the tools and fresh research. D
 4. **Only use terms a beginner knows,** or explain them in plain words right there. Leave out details that need extra background.
 5. **Inline code is bold:** write **`kube-dns`**, not just `kube-dns`.
 6. **Questions to the reader are in italics:** *So how does a Pod reach the cache?*
-7. **No "We tested this on…" line.** State the setup as prerequisites.
+7. **No "We tested this on…" line.** If the reader needs a minimum version or setting, say it in one sentence where it matters.
 8. **Show the problem scenario in a diagram** when the intro describes a flow.
 9. **A paragraph is at most 3 lines:** at most 3 short sentences and about 40 words. Split anything longer.
 10. **Only what the reader needs.** Keep only the information needed to understand, use or verify the topic. Trim everything else, even if it is true and interesting.
+11. **A tip is not a blog or a lesson.** It has one problem and one clear idea, in 3 to 5 H2 sections. A concept tip is about **600 to 900 words of prose (a 3 to 4 minute read)** with a few short snippets. **Add a short hands-on section only when the reader needs it** to use the feature (see Part 3, "When to add hands-on"). Even then, the tip stays short: at most about 1,100 words of prose and a 5 minute read. Testing always happens. It proves the facts, the snippets and the hands-on steps.
 
 These rules are explained in Parts 3 and 4 with wrong and right examples. The reviewer checks every paragraph against them.
 
@@ -162,11 +163,11 @@ Do fresh web research for every topic. Do not rely on memory.
 5. Call `lab_transcript`.
 6. Call `lab_finish`. **Always**, even after a failure.
 
-Only commands that really ran, with their real output, go in the tip as tested steps.
+The lab proves the facts and the snippets. It is **not** copied into the tip as a walkthrough. The tip shows only the few key snippets from Part 3 ("Snippets"), and every snippet in the tip must have really run in the lab.
 
-- **Match the official prerequisites.** Build the test setup the way the official docs ask, for example the number of worker nodes, the kube-proxy mode or the minimum version. For a local cluster, create it with the needed shape (for example, one control plane and two worker nodes). If our setup can't match a prerequisite, don't mention our setup in the tip at all: no paragraph about our cluster, its node count, "our numbers" or "treat this as proof only". List the real prerequisite in the tip, and tell the user about the mismatch in your reply. Also avoid "in our cluster" phrasing; write "in this example" instead. Never present results from a setup the docs don't support as normal behaviour.
+- **Match the official prerequisites.** Build the test setup the way the official docs ask, for example the number of worker nodes, the kube-proxy mode or the minimum version. For a local cluster, create it with the needed shape (for example, one control plane and two worker nodes). If our setup can't match a prerequisite, don't mention our setup in the tip at all: no paragraph about our cluster, its node count, "our numbers" or "treat this as proof only". State the real requirement in one sentence in the tip, and tell the user about the mismatch in your reply. Also avoid "in our cluster" phrasing; write "in this example" instead. Never present results from a setup the docs don't support as normal behaviour.
 - **Never publish an unexplained result as general behaviour.** If something odd happens (for example, rules missing for a minute after start), research the cause first: the official docs, the project's GitHub issues and release notes. If you find the cause, explain it. If it's still unknown, leave it out, or clearly say it happened only in this test run.
-- **Every step the reader needs is shown as a command.** Never write "Download it before you run the next command" or "We also added a line to the config" without the exact command that does it. If a change was made only to help our testing (for example, extra logging), leave it out of the tip and use another way to show the result.
+- **Every snippet the tip shows is complete.** Never write "Download it before you run the next command" or "We also added a line to the config" without showing the exact line. But don't add a snippet for every step: show only the key ones (Part 3, "Snippets"). If a change was made only to help our testing (for example, extra logging), leave it out of the tip and use another way to show the result.
 - **Use clean resource names.** Name every resource after the use case (for example, `checkout-api`, `payments`, `dns-metrics`). If a step was retried, delete and recreate it under the clean name, or rename it in the tip. No leftover suffixes like `-2`, `-test` or `-new`.
 
 ### Step 6: Find DevOpsCube links
@@ -178,7 +179,7 @@ Only commands that really ran, with their real output, go in the tip as tested s
 
 ### Step 7: Draw the diagram in Excalidraw
 
-Draw **every diagram the tip needs** for a beginner to understand it. Don't limit it to one. For example, one diagram for the architecture and one for the request flow. Each diagram must earn its place: if the text is clear without it, leave it out. Follow Part 6.
+Draw **every diagram the tip needs** for a beginner to understand it. A tip usually has **1 or 2 diagrams, at most 3**. For example, one diagram for the problem and one for how it works. Each diagram must earn its place: if the text is clear without it, leave it out. Follow Part 6.
 
 **One canvas per draft.** All diagrams of this tip go in **one** Excalidraw canvas:
 - **Look at the reference diagram first** (`diagram-style.png` and `zone-label-style.png` in the project files, or `project/reference/` in Claude Code). Match its compact spacing, icon size, colour use and zone labels. Our diagrams must be at least as clear and as tight as the reference.
@@ -263,20 +264,34 @@ Keep the reply short:
 - Contains the primary keyword naturally, in Title Case.
 - At most about 70 characters. No em dash, no clickbait, no full stop at the end.
 
+### Match the real DevOpsCube tips
+
+- **Before writing, open one or two existing tips** at https://skills.devopscube.com/tips/ and match their shape. Good references: "ArgoCD Sync Waves" (about 850 words, 3 H2s), "Kubernetes Container Device Interface (CDI) Explained" (about 550 words, 4 H2s), "Kubernetes Client-side Vs Server-side Apply" and "Keyless Container Image Signing in CI/CD Pipelines". Don't use the first (latest) tip on the page, or the "Detailed List" post, as a style reference.
+- These tips explain **one idea** with a scenario, a diagram and short snippets. They are a 2 to 4 minute read. Tips that set something up, like "Kubernetes Gang Scheduling with PodGroup", add a short hands-on part and run a little longer.
+
+### When to add hands-on
+
+- **Add a hands-on section** when the reader must set up, turn on or check something to get the value of the tip. For example: enabling NodeLocal DNSCache, creating a PodGroup for gang scheduling, or setting up keyless image signing.
+- **Skip it** when the tip explains a concept or a difference and a snippet is enough. For example: what CDI is, or client-side vs server-side apply.
+- **If you're not sure,** ask: *Can the reader use this tip without running the steps?* If yes, use snippets only. If no, add the hands-on section.
+- Say in your Step 10 reply which one you chose and why, in one line.
+
 ### Structure (problem first)
+
+A tip has **3 or 4 H2 sections** (at most 5). The usual shape is below, but pick headings that fit the topic.
 
 1. **Intro.** No heading. It has three parts:
    - The real problem or situation, in 2 to 4 short paragraphs.
    - If the feature has options and the tip covers only some, say so in one or two connected sentences (for example, "NodeLocal DNSCache works with kube-proxy in iptables or IPVS mode, and this tip uses iptables mode, the default."). Don't use a list for this, and never write "We did not test it".
    - A transition into the solution.
    - **If the problem is a flow or a scenario** (for example, a DNS query crossing nodes and conntrack), add a diagram right after the problem paragraphs that shows that scenario. The reader should see the problem, not only read it. This counts as one of the tip's diagrams.
-   - Use only words a beginner knows in the intro. Leave out options and details that need extra background (for example, `ndots:5`). If such a detail matters, show and explain it later, in the hands-on part.
+   - Use only words a beginner knows in the intro. Leave out options and details that need extra background (for example, `ndots:5`). If such a detail matters, explain it later in plain words, or leave it out.
 2. **Concept** (`##`): what it is, in 1 to 3 short paragraphs. Give a one-line definition in your own words.
 3. **How it works** (`##`): the core flow in simple terms, told as connected sentences. Don't write arrow chains like `Pod → kube-dns IP → CoreDNS` in the text; the diagram shows the flow. Put the **diagram** right after the flow is introduced, then explain each step in sentences that follow one another.
-4. **Hands-on** (`##`): the tested steps (see below).
-5. **Important behavior** (`##`, optional): only what the reader must know, such as limitations, defaults, trade-offs, common mistakes and how to verify.
+4. **Using it** (`##`, for example "Configuring Sync Waves"): the key snippets (see "Snippets" below), each explained in plain words. **Or, when the topic needs it, a hands-on section** (`##`, for example "Enabling NodeLocal DNSCache"): the short tested steps (see "Hands-on section" below).
+5. **Important behavior** (`##`, optional): one or two things the reader must know, such as a default, a limit or a common mistake. Often a ⚠️ callout is enough instead of a section.
    - **Never add a separate "Production" section** (like "X in Production"). Production use comes from the running example and the scenarios, all through the tip. Put each production point (failure, scale, upgrades, limits) where it belongs in the flow.
-6. **Closing:** one short sentence that sums up the concept. No heading. For example: "In simple terms, Sync Waves let you decide which resources Argo CD applies first, second and third."
+6. **Closing:** one or two short sentences that sum up the concept. No heading. For example: "In simple terms, Sync Waves let you decide which resources Argo CD applies first, second and third."
 
 Never add "Key Takeaways", "Final Thoughts", "Conclusion", FAQ, an intro like "Here's your tip", or an outro like "Let me know if…".
 
@@ -286,19 +301,38 @@ Never add "Key Takeaways", "Final Thoughts", "Conclusion", FAQ, an intro like "H
 - **End every section** with one sentence that leads into the next section. For example: "Now that the cache is running, let's check if Pods really use it."
 - The last section ends with the closing sentence instead.
 
-### Hands-on sections
+### Snippets (the tested part of a tip)
 
-- **Never write "We tested this on…" or "We ran this on…".** Instead, start the hands-on part with what the reader needs, as prerequisites:
-  - "To follow along, you need a Kubernetes cluster (v1.34 or later) with at least two worker nodes, and kube-proxy in iptables mode."
-  - For EKS or DOKS topics, name the platform in the prerequisites: "You need an Amazon EKS cluster (1.34 or later)…" or "You need a DigitalOcean Kubernetes (DOKS) cluster…".
+These rules are for tips **without** a hands-on section. For tips with one, see "Hands-on section" below.
+
+- **Snippets, not steps.** Show only the snippets that make the idea concrete: the key manifest part, the one setting that turns the feature on, or the one command that proves it works.
+- **At most 3 to 5 code blocks** in a snippet-only tip, each **at most about 15 lines**. Show only the fields that matter, for example the `metadata.annotations` part of a Deployment, not the full manifest.
+- **At most one output**, and only when it is the proof the reader needs (for example, the line that shows the cache answered the query). Trim it to the few lines that matter.
+- **No prerequisites section.** If a minimum version or setting matters, say it in one sentence where it matters, or in a ⚠️ callout. For example: "NodeLocal DNSCache needs [at least two worker nodes](https://kubernetes.io/docs/tasks/administer-cluster/nodelocaldns/#before-you-begin) to be useful."
+- **Never write "We tested this on…" or "We ran this on…".** Never describe our own test setup.
+  - For EKS or DOKS topics, name the platform in a sentence: "On Amazon EKS (1.34 or later)…" or "On DigitalOcean Kubernetes (DOKS)…".
   - **Tested on kind:** don't mention kind anywhere in the tip, including headings, text, commands and outputs. Just say Kubernetes, not "generic Kubernetes".
 - **Write it like a real cluster, not a test.** Never use words like "lab", "lab only", "test cluster", "throwaway cluster", "sandbox", "playground" or "demo cluster" in the tip. Never say a step is only for testing. If a step shouldn't go to production as it is, explain the production way instead.
-- Make the steps reproducible, one by one: deploy the running example first, then the commands to inspect it.
+- Explain every snippet right after it, in plain words, including any flag the reader may not know.
+- Use only snippets and outputs that really ran in the lab. **Never invent output.**
+- If the reader may want the full steps, link a DevOpsCube guide or the official task page instead of adding them.
+
+### Hands-on section (only when needed)
+
+Use this when "When to add hands-on" says so. It replaces the "Using it" section.
+
+- **Keep it short:** only the steps the reader needs to make it work and to see that it works. That is usually 3 to 5 steps, **at most 8 code blocks** and **at most 3 outputs**.
+- **Start with one prerequisites sentence**, not a list or a section about our setup:
+  - "To follow along, you need a Kubernetes cluster (v1.34 or later) with at least two worker nodes, and kube-proxy in iptables mode."
+  - For EKS or DOKS topics, name the platform: "You need an Amazon EKS cluster (1.34 or later)…" or "You need a DigitalOcean Kubernetes (DOKS) cluster…".
+- **Never write "We tested this on…" or "We ran this on…".** Never mention kind for kind-tested tips.
+- Make the steps reproducible, one by one: deploy the running example first, then the command that shows it works.
 - Explain every command and every flag the first time it appears.
 - Explain every YAML block right after it, in plain words.
 - **Before every output,** add one line saying what the output shows. **After it,** explain what it means.
-- Use only real outputs from the transcript. Trim long outputs. **Never invent output.**
-- Remove private details from outputs:
+- Use only real outputs from the transcript. Trim each output to the lines that matter. **Never invent output.**
+- **Leave out checks the reader can skip:** reading a config value with a known default, listing placeholders, "created" outputs, or a second check that proves the same thing.
+- Remove private details from outputs, in every tip:
   - Replace `lab-<id>` namespaces with a namespace that fits the use case (for example, `checkout`), the same everywhere. Don't use `demo` or `test`.
   - Replace kube context names, cluster names, account IDs, ARNs and IPs that identify our accounts with placeholders like `<cluster-name>` and `<account-id>`.
 - A RUN BY HAND step stays out of the tip unless the tip can't make sense without it. If you must include it, add a ⚠️ callout saying we did not run this step ourselves.
@@ -376,7 +410,7 @@ Markdown is not processed inside this HTML. So use `<strong>`, `<code>` and `<a 
 ```
 
 - Keep each callout to 1 to 3 sentences.
-- Use **at least one** callout, and only where it helps. A tip usually has 2 to 4.
+- Use **at least one** callout, and only where it helps. A tip usually has 1 to 3.
 - Don't put the main explanation inside a callout.
 
 ### Diagram
@@ -403,15 +437,16 @@ On the next line after the callout, write one sentence that says what the diagra
 
 ### Length
 
-- About **1,200 words** of prose. The hard limit is about 1,500.
-- Code and outputs don't count.
+- **Concept tip (snippets only):** about **600 to 900 words** of prose. The hard limit is **1,000**.
+- **Tip with a hands-on section:** about **800 to 1,000 words** of prose. The hard limit is **1,100**.
+- Code and outputs don't count in the word limit, but keep them short too: the whole tip should be a **3 to 4 minute read** in Ghost.
 - **To the point:** explain each needed point fully for a beginner, but leave out every point the reader doesn't need. The length limit is not a target to fill.
 
 ### The trim pass (before saving)
 
 Even if research and testing found much more, the tip keeps only the relevant information.
 
-1. **List the key points first.** Before writing, write down the 4 to 6 things the reader must take away. Everything in the tip must support one of them.
+1. **List the key points first.** Before writing, write down the 3 or 4 things the reader must take away. Everything in the tip must support one of them.
 2. **Test every paragraph, command and output:** *Does the reader need this to understand the topic, use it, or check that it works?* If not, cut it.
 3. **Usually cut:**
    - background the reader already knows
@@ -420,9 +455,14 @@ Even if research and testing found much more, the tip keeps only the relevant in
    - a second output or metric that proves the same thing as the first
    - trivial outputs like "pod/x created", unless they show something new
    - rare edge cases
-4. **Keep:** the problem, how it works, the steps, one clear proof, and the limits that can really hurt the reader.
-- When the tip is too long, cut the intro and side details first. Never cut the hands-on steps.
-- **Count the prose words before saving** (everything except code blocks and outputs). If it's over the limit, cut and count again until it's under. Report the final count in your reply.
+4. **Keep:** the problem, how it works, the key snippets, at most one clear proof, and the limits that can really hurt the reader.
+- When the tip is too long, cut extra snippets and outputs first, then side details, then the intro. Keep the one snippet that shows how to use the feature.
+- **Count the prose words before saving** (everything except code blocks and outputs, including callouts). If it's over the limit, cut and count again until it's under. Report the final count in your reply.
+- **The word limit is a hard gate.** Never call `create_draft_post` while the prose is over the limit (1,000 words, or 1,100 with hands-on), or while there are more code blocks than allowed (5, or 8 with hands-on). In Claude Code, count with a script on `draft.md`, not by guessing. If cutting seems impossible, cut in this order until it fits:
+  1. checks the reader can skip (for example, reading a config value that has a known default, or listing the leftover placeholders)
+  2. a second check that proves the same thing as the first
+  3. trivial outputs ("created", "condition met") and the sentence that introduces them
+  4. extra explanation of a detail that isn't one of the key points
 
 ### Metadata and tags
 
@@ -485,9 +525,9 @@ Most readers are not native English speakers. Every sentence must be easy to rea
     - **Never write "I'll".** Write "I will".
 15. **Cut filler words:** *very, really, just, simply, basically, actually, quite*.
 16. **Define acronyms on first use**, like "CDI (Container Device Interface)". Also explain each technical term in plain words the first time it appears.
-17. **Don't make it hard for the reader.** If a detail needs extra background to understand (like a resolver option such as `ndots:5`), either explain it fully in plain words with an example, show it in the hands-on part, or leave it out. Never drop it in one short sentence that leaves the reader confused.
+17. **Don't make it hard for the reader.** If a detail needs extra background to understand (like a resolver option such as `ndots:5`), either explain it fully in plain words with an example, show it in the "Using it" section, or leave it out. Never drop it in one short sentence that leaves the reader confused.
     - Wrong: "The `ndots:5` option makes it worse by turning one lookup into several queries."
-    - Right: leave it out of the intro. In the hands-on part, show the Pod's **`/etc/resolv.conf`** and explain in two or three plain sentences why one name lookup can become several queries.
+    - Right: leave it out of the intro. In the "Using it" section, show the Pod's **`/etc/resolv.conf`** and explain in two or three plain sentences why one name lookup can become several queries.
 
 ### Story flow
 
@@ -514,7 +554,7 @@ Most readers are not native English speakers. Every sentence must be easy to rea
   - Right: "To catch these queries, the agent first adds a small network interface with a link-local IP. Then it listens on that IP and on the **`kube-dns`** IP, so Pods don't need any change. Finally, it adds iptables rules that let these packets skip conntrack, so they reach the agent instead of a CoreDNS Pod."
 - **Inline code is always bold:** write `**`kube-dns`**` so it renders as **`kube-dns`**. This applies to every command name, field, file, IP and resource name in the text (not to code blocks).
 - **Questions to the reader are in italics:** write `*So can the node answer repeated lookups itself?*`.
-- **Voice:** talk to the reader as "you". Use "we" and "let's" in hands-on parts. Be calm and confident, with no hype.
+- **Voice:** talk to the reader as "you". Use "we" and "let's" around snippets. Be calm and confident, with no hype.
 
 ### Walk-through phrases
 
@@ -552,7 +592,7 @@ Use these where they fit. Never use the same phrase twice in one tip, and don't 
 - "By understanding these concepts, you can…"
 - "In conclusion", "Overall, this shows"
 - AI-sounding or vague words: "noisy", "chatty", "magic", "seamless", "effortless", "streamline", "supercharge", "harness", "empower", "elevate", "cutting-edge", "game-changing", "myriad", "plethora", "realm", "landscape", "journey", "embark", "boasts", "a breeze", "out of the box". Say the plain fact instead, for example "it writes one log line for every query".
-- Test words in the tip: "lab", "lab only", "test cluster", "throwaway", "sandbox", "playground", "demo cluster", and "kind" for kind-tested tips (see Hands-on sections).
+- Test words in the tip: "lab", "lab only", "test cluster", "throwaway", "sandbox", "playground", "demo cluster", and "kind" for kind-tested tips (see Snippets).
 
 **Also avoid these AI patterns:**
 
@@ -718,7 +758,7 @@ Use these where they fit. Never use the same phrase twice in one tip, and don't 
 - **Measure the spacing (Claude Code).** After `export_drawing`, run a short script on the export:
   - Content (the bounding box of all parts) fills at least **75%** of each frame's area.
   - No gap between two neighbouring parts is more than **80 px**.
-  - No text is wider than its box or its zone. **Side labels** (text to the right or left of an icon) and short notes must end at least 20 px inside their zone's border; if not, shorten the text, move the icon, or widen the zone. A label that touches or crosses a zone border counts as cut off.
+  - No text is wider than its box, its zone or the **frame**. Labels and notes on the right edge must end at least 20 px inside the frame. **Side labels** (text to the right or left of an icon) and short notes must end at least 20 px inside their zone's border; if not, shorten the text, move the icon, or widen the zone. A label that touches or crosses a zone border counts as cut off.
 
   If a check fails, fix the layout and call `update_drawing` on the **same** canvas (never a new canvas). In the desktop app, check the same three things by reading the exported coordinates.
 - **No text is cut off.** Check every label, sub-label and arrow word after export.
@@ -762,7 +802,10 @@ Use these where they fit. Never use the same phrase twice in one tip, and don't 
 **Tested**
 - [ ] The topic ran on the right cluster, and `lab_finish` was called.
 - [ ] Every command and output in the tip comes from the transcript. No private names or IDs.
-- [ ] The hands-on part starts with prerequisites (version, nodes, mode). There is no "We tested this on…" line.
+- [ ] Hands-on is there only if the reader needs it (Part 3, "When to add hands-on"), and the reply says why.
+- [ ] No "We tested this on…" line. With hands-on, it starts with one prerequisites sentence. Without hands-on, any needed version or setting is one sentence where it matters.
+- [ ] It reads like the reference tips on skills.devopscube.com/tips: one idea, 3 to 5 H2 sections, not a long lesson.
+- [ ] Code blocks are short (about 15 lines each). Without hands-on: at most 5 blocks and one output. With hands-on: at most 8 blocks and 3 outputs.
 
 **Structure**
 - [ ] The title is the only H1, and the content has no `#` heading.
@@ -779,7 +822,7 @@ Use these where they fit. Never use the same phrase twice in one tip, and don't 
 - [ ] Examples are our own, not copied from the official docs.
 - [ ] Each DevOpsCube link was opened and loads.
 - [ ] 1 to 3 checked DevOpsCube links on keywords, each URL used once. Or none, if nothing fits.
-- [ ] About 1,200 words of prose, at most about 1,500.
+- [ ] Prose counted with a script: at most 1,000 words (1,100 with hands-on). A 3 to 5 minute read.
 
 **Metadata**
 - [ ] Tags are exactly `#tips` and `#template-no-img`.
@@ -796,9 +839,10 @@ Use these where they fit. Never use the same phrase twice in one tip, and don't 
 - [ ] Every section starts by saying what we will do, and ends with a bridge to the next section.
 - [ ] For kind-tested tips, the word "kind" appears nowhere in the tip.
 - [ ] No "The docs say…" or "The guide recommends…" lines. Facts are stated directly, with a link to the exact section.
-- [ ] Every inline code item is bold. Every question to the reader is in italics.
+- [ ] **Every** inline code item is bold (count them: none may be missing). Every question to the reader is in italics.
+- [ ] There is no paragraph or sentence about our own test setup (node count, "the outputs below come from…", "this can't show…").
 - [ ] No arrow chains in sentences. Every list reads as connected sentences.
-- [ ] The intro uses only beginner words. Hard details are explained in the hands-on part or left out.
+- [ ] The intro uses only beginner words. Hard details are explained later in plain words or left out.
 - [ ] If the intro describes a problem flow, a diagram shows it right after the intro.
 - [ ] Read every paragraph once more, only for flow: does it connect to the one before it and lead to the next? Rewrite any that don't.
 - [ ] Read it aloud. Rewrite anything that sounds like copied docs, disconnected facts or a template.
@@ -808,7 +852,7 @@ Use these where they fit. Never use the same phrase twice in one tip, and don't 
 - [ ] Every fact is checked against an official source.
 - [ ] Every fact from a forum or community post is confirmed by the official docs or by our lab.
 - [ ] The running example is a real production use case, not a toy example. There is no separate "Production" section.
-- [ ] The test setup matches the official prerequisites, or the tip says where it doesn't.
+- [ ] The test setup matches the official prerequisites. If it doesn't, the tip says nothing about our setup, and the reply tells the user.
 - [ ] No unexplained test result is presented as general behaviour.
 - [ ] Resource names are clean, with no `-2` or `-test` suffixes.
 - [ ] Resources are created with `kubectl apply -f - <<EOF` unless a separate file is really needed.
