@@ -1,0 +1,7 @@
+{
+  "image": "devopscube/skills-ghost-drafts",
+  "version": "1.0.0",
+  "ghost_api_url": "https://devopscube-skills-platform.ghost.io",
+  "ghost_key_page_url": "https://devopscube-skills-platform.ghost.io/ghost/#/settings/integrations/6b0437aee3474200011a6507",
+  "idle_timeout": "15m"
+}

@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__skills-lab__*", "mcp__skills-ghost-drafts__*",
+      "mcp__claude_ai_Excalidraw__*",
+      "WebSearch", "WebFetch",
+      "Agent", "Task",
+      "Read(./**)",
+      "Edit(./runs/**)",
+      "Bash(curl -fsSL https://raw.githubusercontent.com/kubernetes/:*)",
+      "Bash(sleep:*)", "Bash(/bin/sleep:*)"
+    ],
+    "deny": ["Bash(kubectl:*)", "Bash(helm:*)", "Bash(kind:*)", "Bash(aws:*)", "Bash(doctl:*)", "Bash(docker:*)", "Bash(security:*)",
+             "Read(~/.kube/**)", "Read(~/.aws/**)", "Read(~/.skills-lab/**)", "Read(~/.config/doctl/**)"]
+  }
+}

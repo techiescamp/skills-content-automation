@@ -1,0 +1,9 @@
+{
+  "image": "devopscube/skills-lab",
+  "version": "1.0.0",
+  "aws_test_account_id": "637423664276",
+  "lab_image": "alpine/k8s:1.37.2",
+  "lab_ttl": "2h",
+  "max_labs": 3,
+  "idle_timeout": "15m"
+}

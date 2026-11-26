@@ -1,0 +1,11 @@
+{"Version":"2012-10-17","Statement":[
+{"Sid":"CreateLabRolesOnlyWithBoundary","Effect":"Allow","Action":["iam:CreateRole","iam:PutRolePolicy","iam:AttachRolePolicy"],
+ "Resource":"arn:aws:iam::637423664276:role/skills-lab/*",
+ "Condition":{"StringEquals":{"iam:PermissionsBoundary":"arn:aws:iam::637423664276:policy/SkillsLabBoundary"}}},
+{"Sid":"ManageLabRoles","Effect":"Allow","Action":["iam:TagRole","iam:GetRole","iam:ListRolePolicies","iam:ListAttachedRolePolicies","iam:DeleteRolePolicy","iam:DetachRolePolicy","iam:DeleteRole","iam:ListRoleTags"],
+ "Resource":"arn:aws:iam::637423664276:role/skills-lab/*"},
+{"Sid":"ListRolesForReaper","Effect":"Allow","Action":"iam:ListRoles","Resource":"*"},
+{"Sid":"PassLabRolesToPodIdentityOnly","Effect":"Allow","Action":"iam:PassRole","Resource":"arn:aws:iam::637423664276:role/skills-lab/*",
+ "Condition":{"StringEquals":{"iam:PassedToService":"pods.eks.amazonaws.com"}}},
+{"Sid":"PodIdentity","Effect":"Allow","Action":["eks:CreatePodIdentityAssociation","eks:DeletePodIdentityAssociation","eks:ListPodIdentityAssociations","eks:DescribePodIdentityAssociation","eks:DescribeCluster","eks:ListAddons","eks:DescribeAddon"],"Resource":"*"},
+{"Sid":"NeverTouchTheBoundary","Effect":"Deny","Action":["iam:DeleteRolePermissionsBoundary","iam:PutRolePermissionsBoundary","iam:CreatePolicyVersion","iam:DeletePolicy","iam:DeletePolicyVersion","iam:SetDefaultPolicyVersion"],"Resource":"*"}]}

@@ -1,0 +1,29 @@
+{
+  "manifest_version": "0.4",
+  "name": "skills-ghost-drafts",
+  "display_name": "Skills Content Lab: Ghost drafts",
+  "version": "1.0.0",
+  "description": "Read DevOpsCube Ghost posts and create DRAFT posts only. Runs locally in Docker; starts on first use.",
+  "long_description": "Skills Content Lab Ghost connector. Tools: list_posts, get_post, list_tags, create_draft_post (always a draft; it cannot edit, publish, schedule or delete). Needs Docker Desktop. It pulls the devopscube/skills-ghost-drafts image on first use and stops it after 15 minutes idle.\n\nGhost Admin API key: open https://devopscube-skills-platform.ghost.io/ghost/#/settings/integrations/6b0437aee3474200011a6507 (Ghost admin login needed), copy the Admin API key, and paste it in the install field. Ask a Ghost admin if you can't open the page.",
+  "author": { "name": "DevOpsCube" },
+  "server": {
+    "type": "node",
+    "entry_point": "launcher.js",
+    "mcp_config": {
+      "command": "node",
+      "args": ["${__dirname}/launcher.js"],
+      "env": { "GHOST_ADMIN_API_KEY": "${user_config.ghost_admin_api_key}" }
+    }
+  },
+  "user_config": {
+    "ghost_admin_api_key": {
+      "type": "string",
+      "title": "Ghost Admin API key",
+      "description": "Open https://devopscube-skills-platform.ghost.io/ghost/#/settings/integrations/6b0437aee3474200011a6507 (Ghost admin login needed), copy the Admin API key, and paste it here. Ask a Ghost admin if you can't open the page.",
+      "required": true,
+      "sensitive": true
+    }
+  },
+  "tools_generated": false,
+  "compatibility": { "platforms": ["darwin"], "runtimes": { "node": ">=18" } }
+}

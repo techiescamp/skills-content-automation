@@ -1,0 +1,15 @@
+{
+  "name": "skills-ghost-drafts",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Skills Content Lab: Ghost MCP server (read posts, create drafts only)",
+  "scripts": { "start": "node src/stdio.js", "test": "node --test" },
+  "engines": { "node": ">=22" },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "@tryghost/admin-api": "1.14.16",
+    "marked": "18.3.0",
+    "zod": "4.6.7"
+  }
+}

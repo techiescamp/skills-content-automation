@@ -1,0 +1,9 @@
+node_modules/
+dist/
+*.mcpb
+.env
+.DS_Store
+kubeconfig*
+
+# Per-topic run files (research notes, lab logs, manifests, drafts)
+workspace/runs/

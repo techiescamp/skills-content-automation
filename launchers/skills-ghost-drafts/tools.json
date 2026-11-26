@@ -1,0 +1,130 @@
+{
+  "tools": [
+    {
+      "name": "list_posts",
+      "description": "Skills Content Lab only. List DevOpsCube Ghost posts (newest first). Filter by status and title text.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "default": 15,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50
+          },
+          "status": {
+            "default": "all",
+            "type": "string",
+            "enum": [
+              "all",
+              "draft",
+              "published",
+              "scheduled"
+            ]
+          },
+          "search": {
+            "description": "Text to find in post titles",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "get_post",
+      "description": "Skills Content Lab only. Read one Ghost post by id or slug, including its HTML.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "slug": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 191
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "list_tags",
+      "description": "Skills Content Lab only. List existing Ghost tags (name, slug).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "default": 50,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "create_draft_post",
+      "description": "Skills Content Lab only. Create a NEW Ghost post as a DRAFT. It is never published, scheduled or emailed. Give exactly one of content_markdown or content_html.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "content_markdown": {
+            "type": "string",
+            "minLength": 1
+          },
+          "content_html": {
+            "type": "string",
+            "minLength": 1
+          },
+          "tags": {
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 191
+            }
+          },
+          "custom_excerpt": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "meta_title": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "meta_description": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "feature_image": {
+            "type": "string",
+            "format": "starts_with",
+            "pattern": "^https:\\/\\/.*"
+          },
+          "slug": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 191,
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "additionalProperties": false
+      }
+    }
+  ]
+}

@@ -1,0 +1,170 @@
+{
+  "tools": [
+    {
+      "name": "lab_targets",
+      "description": "Skills Content Lab only. Show which lab targets are available (kind, and the EKS/DOKS cluster that would be used), whether AWS roles are available, and active labs. Call this first.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "lab_start",
+      "description": "Skills Content Lab only. Start a throwaway lab. kind: a new local kind cluster (poll lab_status until ready). eks/doks: a new namespace-only lab on the user's existing cluster. Returns lab_id.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string",
+            "enum": [
+              "kind",
+              "eks",
+              "doks"
+            ]
+          },
+          "purpose": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "target",
+          "purpose"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "lab_status",
+      "description": "Skills Content Lab only. Lab state: creating, ready, failed, expired or finished.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "lab_id": {
+            "type": "string",
+            "pattern": "^[a-z0-9]{6}$"
+          }
+        },
+        "required": [
+          "lab_id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "lab_apply",
+      "description": "Skills Content Lab only. kubectl apply a YAML manifest (up to 200 KB) in the lab. Recorded in the transcript.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "lab_id": {
+            "type": "string",
+            "pattern": "^[a-z0-9]{6}$"
+          },
+          "manifest_yaml": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "lab_id",
+          "manifest_yaml"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "lab_run",
+      "description": "Skills Content Lab only. Run one kubectl or helm command in the lab (no shell, no pipes, no --kubeconfig/--context, no port-forward, no -i/-t). Returns stdout, stderr, exit code. Recorded.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "lab_id": {
+            "type": "string",
+            "pattern": "^[a-z0-9]{6}$"
+          },
+          "command": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          }
+        },
+        "required": [
+          "lab_id",
+          "command"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "aws_role",
+      "description": "Skills Content Lab only. EKS labs only: create an IAM role (bounded, test account only) for a ServiceAccount via EKS Pod Identity. Policy must be Allow-only with no iam/sts actions. If not available, mark the step RUN BY HAND.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "lab_id": {
+            "type": "string",
+            "pattern": "^[a-z0-9]{6}$"
+          },
+          "service_account": {
+            "type": "string",
+            "pattern": "^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$"
+          },
+          "permissions_policy_json": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 10000
+          },
+          "purpose": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          }
+        },
+        "required": [
+          "lab_id",
+          "service_account",
+          "permissions_policy_json",
+          "purpose"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "lab_transcript",
+      "description": "Skills Content Lab only. All recorded lab steps in order (secrets redacted).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "lab_id": {
+            "type": "string",
+            "pattern": "^[a-z0-9]{6}$"
+          }
+        },
+        "required": [
+          "lab_id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "lab_finish",
+      "description": "Skills Content Lab only. Delete the lab (kind cluster, or namespace + IAM roles). Always call this at the end.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "lab_id": {
+            "type": "string",
+            "pattern": "^[a-z0-9]{6}$"
+          }
+        },
+        "required": [
+          "lab_id"
+        ],
+        "additionalProperties": false
+      }
+    }
+  ]
+}

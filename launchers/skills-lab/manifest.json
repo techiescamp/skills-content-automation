@@ -1,0 +1,16 @@
+{
+  "manifest_version": "0.4",
+  "name": "skills-lab",
+  "display_name": "Skills Content Lab: Lab runner",
+  "version": "1.0.0",
+  "description": "Test Kubernetes topics in throwaway labs (kind, or namespace-only labs on your EKS/DOKS cluster). Runs locally in Docker; starts on first use.",
+  "long_description": "Skills Content Lab lab runner. Creates throwaway kind clusters or namespace-only labs (2-hour token) on your existing EKS or DOKS cluster, runs guarded kubectl/helm commands and records a transcript. Needs Docker Desktop. It pulls the devopscube/skills-lab image on first use and stops it after 15 minutes idle. It never creates or deletes clusters.",
+  "author": { "name": "DevOpsCube" },
+  "server": {
+    "type": "node",
+    "entry_point": "launcher.js",
+    "mcp_config": { "command": "node", "args": ["${__dirname}/launcher.js"] }
+  },
+  "tools_generated": false,
+  "compatibility": { "platforms": ["darwin"], "runtimes": { "node": ">=18" } }
+}
