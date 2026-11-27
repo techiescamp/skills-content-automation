@@ -55,8 +55,8 @@ The detailed rules live in two skills, so they load only when a step needs them:
 
 | Skill | Holds | Load it |
 |---|---|---|
-| **skills-lab-writing** | Post format, hands-on and snippet rules, writing style, accuracy rules, the final checklist | At **Step 5** (only the "Accuracy" and "Examples" parts matter there), and again in full at **Step 8**. Its final checklist is used at **Step 9**. |
-| **skills-lab-diagrams** | All Excalidraw rules, the canvas rules and the diagram checklist | At **Step 7**, before you plan any diagram |
+| **skills-lab-writing** | Post format, hands-on and snippet rules, writing style, accuracy rules, the draft check script, the final checklist | At **Step 5** (only the "Accuracy" and "Examples" parts matter there), and again in full at **Step 8**. Its final checklist is used at **Step 9**. |
+| **skills-lab-diagrams** | All Excalidraw rules, the canvas rules, the diagram plan check script and the diagram checklist | At **Step 7**, before you plan any diagram |
 
 - Load each skill **once per chat**. Once loaded, its rules stay for the rest of the chat.
 - **Never skip loading a skill** because you think you remember its rules. Load it at its step.
@@ -172,12 +172,28 @@ Always, even before the skill loads:
 
 **Load the skills-lab-writing skill now** (if it isn't loaded yet) and follow all of it.
 
-### Step 9: Verify before saving
+### Step 9: Review loop, then save once
 
-You can create the draft only once, and you can't edit it afterwards. So check everything **before** you save.
+You can create the Ghost draft only once, and you can't edit it afterwards. So every fix happens **before** saving: on the draft text, and on this run's own canvas with `update_drawing`.
 
-1. Go through the **final checklist** in the skills-lab-writing skill, item by item, on the exact text you will send. Fix everything that fails, then check again.
-2. Call `create_draft_post` **once**, with:
+Run this loop. **At most 3 rounds.**
+
+1. **Check (the reviewer only checks; it doesn't fix):**
+   - Run the **draft check script** from the skills-lab-writing skill ("Check scripts") on the draft and its metadata. Every FAIL line is an issue. A WARN line is an issue unless you looked and it's fine.
+   - Run the **diagram plan check script** from the skills-lab-diagrams skill on the current diagram plan. Every FAIL line is an issue.
+   - **Read** the draft and look at the exported diagrams against "The rules people notice most", the final checklist in skills-lab-writing and the diagram checklist in skills-lab-diagrams. These are the things a script can't check: the structure and the flow (one question per section, every paragraph connects to the next), simple English, facts against the research and lab notes, and whether the diagrams are detailed (not an overview).
+   - Write the **issue list** in two groups, **Text** and **Diagrams**. For each issue, give where it is, which rule it breaks, and what to change.
+2. **If the issue list is empty, go to "Save".**
+3. **Fix:**
+   - **Text issues** go back to the writing step. Fix every issue, and restructure the draft if an issue says the structure or flow is wrong. Keep everything else that already passes. Run the draft check script again until it shows no FAIL.
+   - **Diagram issues** go back to the diagram step. Fix the plan, run the plan check script again until it shows no FAIL, then call `update_drawing` on the **same** canvas. Never make a new canvas.
+4. Start the next round with step 1.
+
+After round 3, if issues are still left, save anyway and list every remaining issue under "Verification" in the reply.
+
+**Save:**
+
+1. Call `create_draft_post` **once**, with:
    - `title`
    - `content_markdown`
    - `slug`
@@ -186,14 +202,16 @@ You can create the draft only once, and you can't edit it afterwards. So check e
    - `tags: ["#tips", "#template-no-img"]`
 
    Never send `custom_excerpt` or `feature_image`.
-3. Call `get_post` on the new draft and check the returned `html` and tags:
+2. Call `get_post` on the new draft and check the returned `html` and tags:
    - The status is `draft`.
    - The tags are exactly `#tips` and `#template-no-img`.
    - There is no `<h1>`. Headings start at `<h2>` and skip no level.
    - Every `<pre><code>` has a `language-` class.
    - The callouts show as `kg-callout-card`.
    - The diagram link is there.
-4. If something is wrong, **don't create a second draft.** List the problem under "Verification" in your reply, so the editor can fix it in Ghost.
+3. If something is wrong, **don't create a second draft.** List the problem under "Verification" in your reply, so the editor can fix it in Ghost.
+
+**In the desktop app,** you play every role yourself in this chat. Keep the roles apart: while checking, only check, and write the full issue list before you fix anything. Then fix, then check again from the start.
 
 ### Step 10: Reply to the user
 
@@ -209,11 +227,11 @@ Keep the reply short:
 8. **DevOpsCube links used** (or "none")
 9. **Sources checked:** the official URLs
 10. **Prose word count** (counted, not guessed)
-11. **Verification:** "All checks passed", or the list of items that need a human. Include any prerequisite our test setup couldn't match.
+11. **Verification:** the number of review rounds, then "All checks passed" or the list of issues still left after round 3. Include any prerequisite our test setup couldn't match.
 12. **RUN BY HAND:** any step that wasn't tested, with exact commands (or "none")
 13. **Similar existing post:** title and link, if Step 1 found one
 14. **Usage for this draft:**
     - the number of tool calls (web searches, pages fetched, lab commands, Excalidraw calls, Ghost calls)
     - an **estimated** token count, clearly marked as an estimate ("about 120k tokens, estimated")
     - You can't see the exact count. Say where the exact count is: in Claude Code, the user types `/cost`.
-    - In Claude Code, also say which model did each step (for example, "Research: Opus, Writing: Sonnet").
+    - In Claude Code, also say which model did each step (for example, "Research: Opus, Writing: Opus, Handoff: Haiku").

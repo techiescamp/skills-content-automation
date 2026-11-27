@@ -27,11 +27,18 @@ A tip has **3 or 4 H2 sections** (at most 5). The usual shape is below, but pick
 
 1. **Intro.** No heading. It has three parts:
    - The real problem or situation, in 2 to 4 short paragraphs.
-   - Keep the intro on the problem only. Explain any term like DNAT or conntrack in plain words the first time it appears.
+   - Keep the intro on the problem only. **Describe the problem by what the user sees** (a slow checkout, a lookup that hangs), and use **at most two technical terms** in the whole intro. The full mechanism (DNAT, conntrack races) belongs in "How it works", not in the intro.
+     - Wrong: "The DNAT step, which rewrites the Service IP to a Pod IP, can also hit conntrack races. In a race, two packets update the same conntrack entry at the same moment, and one of them is dropped."
+     - Right: "On a busy node, the kernel has to track every one of these lookups. Under heavy load, some lookups get dropped, and the app waits for a retry. One lookup can then take [up to 30 seconds](…), and the checkout request hangs."
    - A transition into the solution.
    - **If the problem is a flow or a scenario** (for example, a DNS query crossing nodes and conntrack), add a diagram right after the problem paragraphs that shows that scenario. The reader should see the problem, not only read it. This counts as one of the tip's diagrams.
    - Use only words a beginner knows in the intro. Leave out options and details that need extra background (for example, `ndots:5`). If such a detail matters, explain it later in plain words, or leave it out.
-2. **Concept** (`##`): what it is, in 1 to 3 short paragraphs. Give a one-line definition in your own words.
+2. **Concept** (`##`): what it is, in 1 to 3 short paragraphs. Use this pattern:
+   1. **What it is, in plain words:** what kind of thing it is and what it does for the reader. Not how it's deployed.
+   2. **Why that helps,** tied back to the problem in the intro.
+   3. **What it is made of,** only after 1 and 2.
+   - Wrong: "NodeLocal DNSCache is a DNS cache that runs on every node. It is a DaemonSet, so each node gets one node-local-dns Pod."
+   - Right: "NodeLocal DNSCache puts a small DNS cache on every node. A cache keeps recent answers, so when a Pod asks for the same name again, the answer comes back from the same node, without a trip to CoreDNS. Behind the scenes, it's a DaemonSet that runs one **`node-local-dns`** Pod on each node."
 3. **How it works** (`##`): the core flow in simple terms, told as connected sentences. Don't write arrow chains like `Pod → kube-dns IP → CoreDNS` in the text; the diagram shows the flow. Put the **diagram** right after the flow is introduced, then explain each step in sentences that follow one another.
 4. **Using it** (`##`, for example "Configuring Sync Waves"): the key snippets (section 2), each explained in plain words. **Or, when the topic needs it, a hands-on section** (`##`, for example "Enabling NodeLocal DNSCache"): the short tested steps (section 2).
    - **Options the tip doesn't cover** (for example, IPVS mode) go in **one sentence at the start of the "Using it" or hands-on section**, or in a 💡 callout. Never put them in the intro or the concept part, where they break the story. For example: "NodeLocal DNSCache also works with IPVS mode, but that needs a kubelet change, so this tip uses iptables mode, the default." Don't use a list for this, and never write "We did not test it".
@@ -66,6 +73,7 @@ Never add "Key Takeaways", "Final Thoughts", "Conclusion", FAQ, an intro like "H
   - **Tested on kind:** don't mention kind anywhere in the tip, including headings, text, commands and outputs. Just say Kubernetes, not "generic Kubernetes".
 - **Write it like a real cluster, not a test.** Never use test words (see the banned list in section 4). Never say a step is only for testing. If a step shouldn't go to production as it is, explain the production way instead.
 - Explain every snippet, command and flag the first time it appears, and every YAML block right after it, in plain words.
+- **Before a code block, say in one or two sentences what it does and why.** After it, add at most one short paragraph about what the reader should notice. Never follow a code block with several separate paragraphs that each explain one line; explain the lines in order, in one connected paragraph, or split the block into smaller blocks with a sentence before each.
 - Use only snippets and outputs that really ran in the lab. Trim each output to the lines that matter. **Never invent output.**
 - **Remove private details from outputs:**
   - Replace `lab-<id>` namespaces with a namespace that fits the use case (for example, `checkout`), the same everywhere. Don't use `demo` or `test`.
@@ -90,7 +98,7 @@ It replaces the "Using it" section.
 - **Keep the running example as small as the point needs.** Create only the objects the reader needs to see the feature work. For example, a DNS lookup of a Service needs only the Service, not a backend Deployment behind it. One small client Deployment is enough to make traffic.
 - **Use the simplest check.** Prefer one built-in `kubectl` command (for example `kubectl get --raw` through the API server proxy, `kubectl logs` or `kubectl exec`) over a helper Pod with sleeps and loops. Use a helper Pod only if no simple command worked in the lab.
 - Make the steps reproducible, one by one: deploy the running example first, then the command that shows it works.
-- **Never hardcode names from our lab** that differ on the reader's cluster, such as Pod names with random suffixes or node names. Set them with a command first, for example `POD=$(kubectl -n kube-system get pods -l k8s-app=node-local-dns -o jsonpath='{.items[0].metadata.name}')`, then use `$POD`. Or use a placeholder like `<node-local-dns-pod>` and say how to find it.
+- **Never hardcode values from our lab** that differ on the reader's cluster, such as Pod names with random suffixes, node names or ClusterIPs. **Set them with a command**, so the reader doesn't have to read an output and type a value. For example, `coredns=$(kubectl get svc kube-dns -n kube-system -o jsonpath='{.spec.clusterIP}')`. To find the Pod on the same node as another Pod, use `NODE=$(kubectl get pod checkout-client -n checkout -o jsonpath='{.spec.nodeName}')` and then `kubectl get pods -n kube-system -l k8s-app=node-local-dns --field-selector spec.nodeName=$NODE -o name`. Use a placeholder like `<node-local-dns-pod>` only if no command worked in the lab.
 - **An output must not contradict the prerequisites.** For example, if the tip needs two nodes, don't show a Pod list with only one cache Pod. Show only the lines that prove the point.
 - **Before every output,** add one line saying what the output shows. **After it,** explain what it means.
 - **Leave out checks the reader can skip:** reading a config value with a known default, listing placeholders, "created" outputs, or a second check that proves the same thing.
@@ -158,6 +166,7 @@ Write each callout as **one line of HTML** inside the Markdown, with a blank lin
 - Keep each callout to 1 to 3 sentences.
 - Use **at least one** callout, and only where it helps. A tip usually has 1 to 3.
 - Don't put the main explanation inside a callout.
+- **Never put a callout in the middle of an explanation or between two steps.** It breaks the reader's flow. Put it at the end of the section, after the explanation or the steps are finished. For example, "stable since v1.18" goes at the end of the concept part or is left out, and a memory warning goes after the last step.
 
 ### Diagram callouts
 
@@ -244,6 +253,12 @@ Most readers are not native English speakers. Every sentence must be easy to rea
 14. **Contractions:** common ones are fine (*it's, don't, you'll, isn't*). Never use rare ones (*it'd, would've*). **Never write "I'll".** Write "I will".
 15. **Cut filler words:** *very, really, just, simply, basically, actually, quite*.
 16. **Define acronyms on first use**, like "CDI (Container Device Interface)". Also explain each technical term in plain words the first time it appears.
+    - **Explain a term in its own short sentence,** before or right after the sentence that uses it. Never squeeze a definition into the middle of a long sentence with "which is…" or "which means…".
+      - Wrong: "The cache agent creates a dummy network interface named nodelocaldns, which is a virtual interface that only holds IPs, and adds both IPs to it."
+      - Right: "First, the agent creates a network interface named **`nodelocaldns`**. It's a virtual interface, so it carries no traffic of its own. It only holds the two IPs the agent listens on."
+    - **At most two new terms in one paragraph.** If a paragraph needs more, split the idea across paragraphs and connect them.
+    - **Keep every sentence under 25 words.** Put the subject first and the action right after it. Avoid long noun groups such as "iptables rules that kube-proxy writes pick one CoreDNS Pod"; write "kube-proxy writes iptables rules on each node. These rules send the lookup to one CoreDNS Pod."
+    - **Don't invent nicknames** like "from here on, we call it the cache agent". Use the official name every time (rule 9).
 17. **Don't make it hard for the reader.** If a detail needs extra background to understand (like a resolver option such as `ndots:5`), either explain it fully in plain words with an example, show it in the "Using it" or hands-on section, or leave it out. Never drop it in one short sentence that leaves the reader confused.
     - Wrong: "The `ndots:5` option makes it worse by turning one lookup into several queries."
     - Right: leave it out of the intro. In the "Using it" section, show the Pod's **`/etc/resolv.conf`** and explain in two or three plain sentences why one name lookup can become several queries.
@@ -252,6 +267,9 @@ Most readers are not native English speakers. Every sentence must be easy to rea
 
 - **One running example** goes through the whole tip, called by its exact name (for example, "the `web` Deployment").
 - **Every paragraph leads into the next one.** Use cause and effect: what happens, why it happens, what follows.
+- **The first sentence of every paragraph links to the paragraph before it.** Use a linking word ("So", "But", "Because of this", "Then", "That's why", "Now"), or pick up the idea the last paragraph ended on. A paragraph that starts with a new subject and no link reads like a list of facts.
+  - Wrong: three paragraphs that start "If the cache has no answer…", "To reach CoreDNS…", "Names outside the cluster…".
+  - Right: "But what if the cache doesn't have the answer yet? Then it asks CoreDNS. Because the **`kube-dns`** IP now points to the cache itself, it uses a second Service, **`kube-dns-upstream`**, to reach CoreDNS…"
 - **End a section with the question the next section answers** sometimes, not in every section. For example: "So how does Argo CD know which resource to apply first?"
 - **One question per section.** Each section answers one question, the one the section before it raised, and nothing else. Side facts go where the reader needs them, not in the middle of an explanation. For example, how long cached answers live, or why TCP clears conntrack faster, belong in "Important behavior" or a ⚠️ callout, not between "what it is" and "how Pods reach it".
 - **Connect sections** with short transitions. For example: "Now that we know how the waves work, let's test them."
@@ -334,6 +352,7 @@ Use these where they fit. Never use the same phrase twice in one tip, and don't 
 
 - Use the official names and spelling: Kubernetes, kubelet, kube-proxy, containerd, etcd, ConfigMap, LoadBalancer, NodePort, CoreDNS, Argo CD.
 - Don't simplify so much that it becomes wrong.
+- **Name the real actor.** A controller writes rules or config; the kernel or the data plane does the work. For example, write "iptables rules that kube-proxy writes send the packet to a CoreDNS Pod", not "kube-proxy rewrites the packet".
 - **Separate different jobs clearly.** For example, scheduling vs allocation vs runtime injection, sync vs health, or signing vs verification. For CDI: the device plugin or DRA decides which device a Pod gets. CDI describes how that device is injected into the container.
 - **Separate default behavior from optional configuration.** Don't say something "always" happens if it depends on the setup.
 - **Never write as if the covered options are the only ones.** If more exist, say so first.
@@ -342,9 +361,19 @@ Use these where they fit. Never use the same phrase twice in one tip, and don't 
 - Every fact is checked against an official source. A fact from a forum or community post is used only if the official docs or our lab confirm it.
 - Never invent production experience, benchmarks, outputs or DevOpsCube URLs.
 
-## 6. Final checklist (Step 9, before `create_draft_post`)
+## 6. Check scripts
 
-Each item points to a rule above. Check every item on the exact text you will send.
+The draft check script measures the rules a model easily misses by eye: words and sentences per paragraph, bold inline code, italic questions, banned and test words, filler words, arrow chains, em dashes, code block languages, code blocks next to each other, IPs typed into variables, lab Pod names, H1 and heading levels, callouts, one canvas link, the word limit and the metadata lengths.
+
+- **In Claude Code,** the script is `.claude/skills/skills-lab-writing/check_draft.py`. Run `python3 .claude/skills/skills-lab-writing/check_draft.py runs/<slug>/draft.md runs/<slug>/meta.json`.
+- **In the desktop app,** save the code in Appendix A as `check_draft.py` (once per chat), save the draft as `draft.md` and the metadata as `meta.json`, and run `python3 check_draft.py draft.md meta.json`.
+- Write `hands-on: yes` or `hands-on: no` in the HTML comment at the top of the draft, so the script uses the right word limit.
+- Every FAIL line must be fixed. A WARN line must be looked at.
+- The script doesn't check flow, simple English, accuracy or diagrams. The reviewer checks those by reading (Step 9).
+
+## 7. Final checklist (Step 9, before `create_draft_post`)
+
+Each item points to a rule above. Check every item on the exact text you will send. Run the check script first (section 6); this list covers what the script can't check too.
 
 **Tested**
 - [ ] The topic ran on the right cluster, and `lab_finish` was called.
@@ -355,7 +384,7 @@ Each item points to a rule above. Check every item on the exact text you will se
 - [ ] No unexplained test result is presented as general behaviour.
 - [ ] It reads like the reference tips: one idea, 3 to 5 H2 sections, not a long lesson.
 - [ ] Every code block and output is needed. The running example has only the objects the point needs (a DNS example needs a Service, not a backend Deployment), and the check is the simplest command that works.
-- [ ] No hardcoded lab names (random Pod suffixes, node names) in commands. No output contradicts the prerequisites.
+- [ ] No hardcoded lab values (random Pod suffixes, node names, ClusterIPs) in commands: they are set with a command. No output contradicts the prerequisites.
 - [ ] Resource names are clean, and resources are created with `kubectl apply -f - <<EOF` unless a separate file is really needed.
 
 **Structure and format**
@@ -377,12 +406,14 @@ Each item points to a rule above. Check every item on the exact text you will se
 **Writing**
 - [ ] Simple English: short sentences, clear "it", common words, no idioms, no filler words, no "I'll".
 - [ ] One running example and one story. Each paragraph connects to the one before it and leads to the next.
+- [ ] Read it as a beginner: no sentence over 25 words, no definition squeezed into a long sentence with "which is…", at most two new terms per paragraph, no invented nicknames, and every term explained before or right where it's used. The concept part says what the thing is and why it helps before how it's deployed.
+- [ ] The first sentence of every paragraph links to the paragraph before it. No callout sits in the middle of an explanation or between steps.
 - [ ] Each section answers one question. No side facts (cache times, protocol details, mode limits) in the intro or in the middle of an explanation. Options the tip doesn't cover are one sentence at the start of the "Using it" or hands-on section, or a 💡 callout.
 - [ ] Every line is a proper sentence. No arrow chains. Every list reads as connected sentences.
 - [ ] Every paragraph is at most 3 lines (3 short sentences, about 40 words).
 - [ ] **Every** inline code item is bold (count them: none may be missing). Every question to the reader is in italics.
 - [ ] No banned words or AI patterns, no test words, and no "kind" in kind-tested tips.
-- [ ] Defaults and options are separated, and scope is not overstated.
+- [ ] Defaults and options are separated, and scope is not overstated. The real actor is named (rules written by kube-proxy, not kube-proxy itself).
 - [ ] Original: the quoted-sentence web check found no copies.
 - [ ] Read every paragraph once more, only for flow: does it connect to the one before it and lead to the next? Rewrite any that don't.
 - [ ] Read it aloud. Rewrite anything that sounds like copied docs, disconnected facts or a template.
@@ -392,4 +423,269 @@ Each item points to a rule above. Check every item on the exact text you will se
 - [ ] `slug`, `meta_title` (at most 60 characters) and `meta_description` (120 to 140 characters, counted) are filled, in simple English.
 - [ ] No `custom_excerpt`. No feature image.
 
-If any item fails, fix it and check again. Only then call `create_draft_post`.
+If any item fails, it goes on the issue list for the review loop in Step 9. Only call `create_draft_post` when the list is empty, or after round 3.
+
+## Appendix A: check_draft.py
+
+Save this code exactly as it is. It uses a four-backtick fence because the code itself contains three backticks.
+
+````python
+#!/usr/bin/env python3
+"""Skills Content Lab: rule checks for a tip draft.
+
+Usage: python3 check_draft.py draft.md [meta.json] [--hands-on]
+
+Prints one FAIL or WARN line per problem, then a RESULT line.
+Exit code 1 if anything FAILs. Judgement rules (flow, accuracy) are
+not checked here; the reviewer checks those by reading.
+"""
+import json
+import re
+import sys
+
+args = [a for a in sys.argv[1:] if not a.startswith("--")]
+raw = open(args[0], encoding="utf-8").read()
+meta = json.load(open(args[1], encoding="utf-8")) if len(args) > 1 else None
+hands_on = "--hands-on" in sys.argv or bool(re.search(r"hands-on:\s*yes", raw, re.I))
+
+fails, warns = [], []
+
+
+def fail(n, msg):
+    fails.append(f"FAIL line {n}: {msg}")
+
+
+def warn(n, msg):
+    warns.append(f"WARN line {n}: {msg}")
+
+
+# Drop the writer's diagram list and HTML comments (keep line numbers).
+text = raw.split("<!-- DIAGRAMS -->")[0]
+text = re.sub(r"<!--.*?-->", lambda m: "\n" * m.group(0).count("\n"), text, flags=re.S)
+lines = text.split("\n")
+
+# ---- split into blocks -------------------------------------------------
+blocks = []  # (kind, content, line_no)
+buf, start, fence = [], 0, None
+code = []
+
+
+def flush():
+    global buf
+    if buf:
+        blocks.append(("para", "\n".join(buf).strip(), start))
+        buf = []
+
+
+for n, line in enumerate(lines, 1):
+    if fence is None:
+        m = re.match(r"^\s*```(.*)$", line)
+        if m:
+            flush()
+            fence, code = (m.group(1).strip(), n), []
+            continue
+        if not line.strip():
+            flush()
+            continue
+        if re.match(r"^#{1,6}\s", line):
+            flush()
+            blocks.append(("head", line.strip(), n))
+            continue
+        if line.lstrip().startswith('<div class="kg-card'):
+            flush()
+            blocks.append(("callout", line.strip(), n))
+            continue
+        if not buf:
+            start = n
+        buf.append(line)
+    else:
+        if re.match(r"^\s*```\s*$", line):
+            blocks.append(("code", (fence[0], "\n".join(code)), fence[1]))
+            fence = None
+        else:
+            code.append(line)
+flush()
+if fence:
+    fail(fence[1], "code block is never closed")
+
+
+def plain(s):
+    """Prose text as the reader sees it (for counting)."""
+    s = re.sub(r"<[^>]+>", " ", s)
+    s = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", s)
+    s = s.replace("**", "").replace("`", "")
+    s = re.sub(r"(?<!\w)\*(?!\s)", "", s)
+    return s
+
+
+def strip_code_spans(s):
+    return re.sub(r"`[^`]*`", "CODE", s)
+
+
+BANNED = [
+    "in today's", "in the world of", "rapidly evolving", "delve", "dive deep", "intricacies",
+    "it is important to note", "it should be noted", "it is worth mentioning",
+    "it's essential to understand", "crucial", "pivotal", "seamless", "leverage", "robust",
+    "unlock", "powerful mechanism", "game-changer", "game-changing", "this feature enables",
+    "provides enhanced control", "let's explore", "comprehensive guide",
+    "by understanding these concepts", "in conclusion", "overall, this shows", "noisy",
+    "chatty", "magic", "effortless", "streamline", "supercharge", "harness", "empower",
+    "elevate", "cutting-edge", "myriad", "plethora", "realm", "landscape", "journey",
+    "embark", "boasts", "a breeze", "out of the box", "piece of cake", "on the fly",
+    "heavy lifting", "moreover", "furthermore", "conversely", "nevertheless", "i'll",
+    "we tested", "we ran this", "docs say", "the docs say", "according to the docs",
+    "official guide recommends", "as per the", "we did not test", "in our cluster",
+]
+TEST_WORDS = r"\b(lab|labs|lab only|test cluster|throwaway|sandbox|playground|demo cluster|kind)\b"
+FILLER = r"\b(very|really|just|simply|basically|actually|quite)\b"
+GENERIC_HEADINGS = [
+    "what difference does it make", "why does it matter", "how it differs",
+    "why is this important", "key takeaways", "final thoughts", "conclusion", "faq",
+]
+
+prose_words = 0
+intro = True
+intro_terms = set()
+INTRO_TERMS = ["dnat", "snat", "conntrack", "iptables", "nftables", "ipvs", "notrack", "netfilter",
+               "clusterip", "endpointslice", "daemonset", "link-local", "udp", "tcp", "nat table", "raw table"]
+prev_level = 1
+prev_kind = None
+callout_count = 0
+canvas_links = set()
+section_dashes = 0
+
+for kind, content, n in blocks:
+    # ---- code blocks ---------------------------------------------------
+    if kind == "code":
+        lang, body = content
+        if not lang:
+            fail(n, "code block has no language")
+        if prev_kind == "code":
+            fail(n, "two code blocks next to each other: add a sentence between them")
+        if lang == "bash":
+            for m in re.finditer(r"=\s*['\"]?\d{1,3}(\.\d{1,3}){3}\b", body):
+                fail(n, f"IP typed into a variable ({m.group(0).strip()}): set it with a command")
+            for m in re.finditer(r"\b[a-z][a-z0-9-]*-(?=[a-z0-9]{5}\b)(?=[a-z0-9]*\d)(?=[a-z0-9]*[a-z])[a-z0-9]{5}\b", body):
+                warn(n, f"'{m.group(0)}' looks like a random Pod name from the lab: set it with a command")
+        if lang == "bash" and re.search(r"<[a-z][a-z0-9-]*>", body):
+            warn(n, "a <placeholder> in a command: set the value with a command if one worked in the lab")
+        if re.search(r"\blab-[a-z0-9]{4,}", body):
+            fail(n, "a lab-<id> name is left in the code")
+        prev_kind = "code"
+        continue
+
+    # ---- headings ------------------------------------------------------
+    if kind == "head":
+        level = len(content) - len(content.lstrip("#"))
+        title = content.lstrip("#").strip().lower()
+        if level == 1:
+            fail(n, "a '#' (H1) heading inside the content: the H1 is the title only")
+        elif level > prev_level + 1:
+            fail(n, f"heading level skipped (H{prev_level} to H{level})")
+        prev_level = max(level, 2) if level > 1 else prev_level
+        if any(g in title for g in GENERIC_HEADINGS):
+            fail(n, f"generic heading: '{title}'")
+        if "production" in title:
+            fail(n, "separate 'Production' section: put production points in the flow")
+        if level == 2:
+            section_dashes = 0
+            if intro and len(intro_terms) > 2:
+                warn(n, f"the intro uses {len(intro_terms)} technical terms ({', '.join(sorted(intro_terms))}): describe the problem by what the user sees, and keep the mechanism for 'How it works'")
+            intro = False
+        prev_kind = "head"
+        continue
+
+    # ---- callouts ------------------------------------------------------
+    if kind == "callout":
+        if "kg-callout-card-blue" in content or "kg-callout-card-yellow" in content:
+            callout_count += 1
+        for link in re.findall(r'href="(https://draw\.devopsproject\.dev[^"]*)"', content):
+            canvas_links.add(link)
+        if "{{CANVAS_LINK}}" in content:
+            canvas_links.add("{{CANVAS_LINK}}")
+        for m in re.finditer(r"<code>", content):
+            before = content[max(0, m.start() - 8):m.start()]
+            if not before.endswith("<strong>"):
+                fail(n, "inline <code> in a callout is not inside <strong>")
+        words = len(plain(content).split())
+        prose_words += words
+        prev_kind = "callout"
+        continue
+
+    # ---- paragraphs and lists --------------------------------------------
+    para = content
+    is_list = all(re.match(r"^\s*([-*]|\d+\.)\s", l) for l in para.split("\n") if l.strip())
+    visible = plain(para)
+    words = len(visible.split())
+    prose_words += words
+    no_code = strip_code_spans(para)
+    low = plain(no_code).lower()
+
+    if not is_list:
+        if words > 40:
+            fail(n, f"paragraph has {words} words (at most about 40): split it")
+        sentences = [s for s in re.split(r"(?<=[.!?])\s+", plain(no_code).strip()) if len(s.split()) > 1]
+        if len(sentences) > 3:
+            fail(n, f"paragraph has {len(sentences)} sentences (at most 3): split it")
+        for s_ in sentences:
+            if len(s_.split()) > 25:
+                fail(n, f"sentence has {len(s_.split())} words (under 25): '{s_[:50]}...'")
+    if re.search(r",\s+which (is|are|means|[a-z]+s)\b", plain(no_code)):
+        warn(n, "a definition squeezed into a sentence with ', which is/means': explain the term in its own short sentence")
+    if re.search(r"\b(from here on|we call it|we'll call it|we will call it)\b", low):
+        fail(n, "an invented nickname: use the official name every time")
+    if intro:
+        intro_terms.update(t for t in INTRO_TERMS if re.search(r"\b" + t + r"\b", low))
+
+    for m in re.finditer(r"(\*\*)?`[^`]+`(\*\*)?", para):
+        if not (m.group(1) and m.group(2)):
+            fail(n, f"inline code {m.group(0).strip('*')} is not bold: write **`...`**")
+
+    for m in re.finditer(r"\?", no_code):
+        after = no_code[m.end():m.end() + 1]
+        before_q = no_code[:m.start()]
+        if "](" in before_q[-200:] and ")" not in before_q[before_q.rfind("]("):]:
+            continue  # inside a link URL
+        if after != "*" or no_code[m.end():m.end() + 2] == "**":
+            fail(n, "a question to the reader is not in italics: write *...?*")
+
+    for b in BANNED:
+        if re.search(r"(?<!\w)" + re.escape(b) + r"(?!\w)", low):
+            fail(n, f"banned phrase: '{b}'")
+    for m in re.finditer(TEST_WORDS, low):
+        fail(n, f"test word in the tip: '{m.group(0)}'")
+    for m in re.finditer(FILLER, low):
+        fail(n, f"filler word: '{m.group(0)}'")
+    if "→" in no_code or "->" in no_code:
+        fail(n, "arrow chain in a sentence: tell the flow in sentences")
+    section_dashes += no_code.count("—")
+    if section_dashes > 1:
+        fail(n, "more than one em dash in this section")
+    prev_kind = "para"
+
+# ---- whole-draft checks --------------------------------------------------
+limit = 1100 if hands_on else 1000
+if prose_words > limit:
+    fail(0, f"{prose_words} prose words, over the limit of {limit}: cut, then count again")
+if callout_count == 0:
+    fail(0, "no 💡 or ⚠️ callout")
+if len(canvas_links) > 1:
+    fail(0, "the diagram callouts use different canvas links: use one canvas link")
+
+if meta:
+    mt, md, slug = meta.get("meta_title", ""), meta.get("meta_description", ""), meta.get("slug", "")
+    if not mt or len(mt) > 60:
+        fail(0, f"meta_title is {len(mt)} characters (at most 60)")
+    if not 120 <= len(md) <= 140:
+        fail(0, f"meta_description is {len(md)} characters (must be 120 to 140)")
+    if not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", slug or "x_") or len(slug) > 60:
+        fail(0, f"slug '{slug}' must be lowercase words with hyphens, at most 60 characters")
+    if "custom_excerpt" in meta or "feature_image" in meta:
+        fail(0, "meta has custom_excerpt or feature_image: remove it")
+
+for line in fails + warns:
+    print(line)
+print(f"RESULT: {len(fails)} FAIL, {len(warns)} WARN, {prose_words} prose words "
+      f"(limit {limit}, hands-on {'yes' if hands_on else 'no'})")
+sys.exit(1 if fails else 0)
+````

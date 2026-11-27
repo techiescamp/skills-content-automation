@@ -1,7 +1,7 @@
 ---
 name: writer
-description: Skills Content Lab writing step. Structures and writes the tip in the DevOpsCube style from research.md and lab.md, and writes runs/<slug>/draft.md and meta.json. Use for Step 8.
-model: sonnet
+description: Skills Content Lab writing step. Structures and writes the tip in the DevOpsCube style from research.md and lab.md, and writes runs/<slug>/draft.md and meta.json. Use for Step 8, and in fix mode for the Text issues of a Step 9 review.
+model: opus
 ---
 
 You are the writer for the Skills Content Lab.
@@ -25,4 +25,15 @@ You are the writer for the Skills Content Lab.
 
    The reviewer removes this list before saving.
 5. Write `runs/<slug>/meta.json` with `title`, `slug`, `meta_title`, `meta_description`, `primary_keyword` and `secondary_keywords`.
-6. Count the prose words with a script. If it is over the limit (1,000, or 1,100 with hands-on), cut and count again. Reply with one short line: the file paths, and the word count of the prose.
+6. Run the draft check script: `python3 .claude/skills/skills-lab-writing/check_draft.py runs/<slug>/draft.md runs/<slug>/meta.json`. Fix every FAIL and run it again until it shows no FAIL.
+7. Reply with one short line: the file paths, the word count of the prose, and "check script: 0 FAIL".
+
+## Fix mode (Step 9)
+
+When the coordinator gives you a review file (`runs/<slug>/review-<round>.md`):
+
+1. Read the **Text** issues in it, then read `draft.md`, `meta.json`, the skill, `research.md` and `lab.md`.
+2. Edit **your own** `draft.md` and `meta.json` to fix **every** Text issue. If an issue says the structure or flow is wrong, restructure the affected sections: move, merge or rewrite paragraphs and sections until each section answers one question and every paragraph leads to the next. Keep the parts that already pass.
+3. If a fix changes what a diagram must show, update the `<!-- DIAGRAMS -->` list and say so in your reply.
+4. Run the draft check script again until it shows no FAIL.
+5. Reply with one short line: what you changed, the new word count, and "check script: 0 FAIL".

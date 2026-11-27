@@ -1,0 +1,258 @@
+#!/usr/bin/env python3
+"""Skills Content Lab: rule checks for a tip draft.
+
+Usage: python3 check_draft.py draft.md [meta.json] [--hands-on]
+
+Prints one FAIL or WARN line per problem, then a RESULT line.
+Exit code 1 if anything FAILs. Judgement rules (flow, accuracy) are
+not checked here; the reviewer checks those by reading.
+"""
+import json
+import re
+import sys
+
+args = [a for a in sys.argv[1:] if not a.startswith("--")]
+raw = open(args[0], encoding="utf-8").read()
+meta = json.load(open(args[1], encoding="utf-8")) if len(args) > 1 else None
+hands_on = "--hands-on" in sys.argv or bool(re.search(r"hands-on:\s*yes", raw, re.I))
+
+fails, warns = [], []
+
+
+def fail(n, msg):
+    fails.append(f"FAIL line {n}: {msg}")
+
+
+def warn(n, msg):
+    warns.append(f"WARN line {n}: {msg}")
+
+
+# Drop the writer's diagram list and HTML comments (keep line numbers).
+text = raw.split("<!-- DIAGRAMS -->")[0]
+text = re.sub(r"<!--.*?-->", lambda m: "\n" * m.group(0).count("\n"), text, flags=re.S)
+lines = text.split("\n")
+
+# ---- split into blocks -------------------------------------------------
+blocks = []  # (kind, content, line_no)
+buf, start, fence = [], 0, None
+code = []
+
+
+def flush():
+    global buf
+    if buf:
+        blocks.append(("para", "\n".join(buf).strip(), start))
+        buf = []
+
+
+for n, line in enumerate(lines, 1):
+    if fence is None:
+        m = re.match(r"^\s*```(.*)$", line)
+        if m:
+            flush()
+            fence, code = (m.group(1).strip(), n), []
+            continue
+        if not line.strip():
+            flush()
+            continue
+        if re.match(r"^#{1,6}\s", line):
+            flush()
+            blocks.append(("head", line.strip(), n))
+            continue
+        if line.lstrip().startswith('<div class="kg-card'):
+            flush()
+            blocks.append(("callout", line.strip(), n))
+            continue
+        if not buf:
+            start = n
+        buf.append(line)
+    else:
+        if re.match(r"^\s*```\s*$", line):
+            blocks.append(("code", (fence[0], "\n".join(code)), fence[1]))
+            fence = None
+        else:
+            code.append(line)
+flush()
+if fence:
+    fail(fence[1], "code block is never closed")
+
+
+def plain(s):
+    """Prose text as the reader sees it (for counting)."""
+    s = re.sub(r"<[^>]+>", " ", s)
+    s = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", s)
+    s = s.replace("**", "").replace("`", "")
+    s = re.sub(r"(?<!\w)\*(?!\s)", "", s)
+    return s
+
+
+def strip_code_spans(s):
+    return re.sub(r"`[^`]*`", "CODE", s)
+
+
+BANNED = [
+    "in today's", "in the world of", "rapidly evolving", "delve", "dive deep", "intricacies",
+    "it is important to note", "it should be noted", "it is worth mentioning",
+    "it's essential to understand", "crucial", "pivotal", "seamless", "leverage", "robust",
+    "unlock", "powerful mechanism", "game-changer", "game-changing", "this feature enables",
+    "provides enhanced control", "let's explore", "comprehensive guide",
+    "by understanding these concepts", "in conclusion", "overall, this shows", "noisy",
+    "chatty", "magic", "effortless", "streamline", "supercharge", "harness", "empower",
+    "elevate", "cutting-edge", "myriad", "plethora", "realm", "landscape", "journey",
+    "embark", "boasts", "a breeze", "out of the box", "piece of cake", "on the fly",
+    "heavy lifting", "moreover", "furthermore", "conversely", "nevertheless", "i'll",
+    "we tested", "we ran this", "docs say", "the docs say", "according to the docs",
+    "official guide recommends", "as per the", "we did not test", "in our cluster",
+]
+TEST_WORDS = r"\b(lab|labs|lab only|test cluster|throwaway|sandbox|playground|demo cluster|kind)\b"
+FILLER = r"\b(very|really|just|simply|basically|actually|quite)\b"
+GENERIC_HEADINGS = [
+    "what difference does it make", "why does it matter", "how it differs",
+    "why is this important", "key takeaways", "final thoughts", "conclusion", "faq",
+]
+
+prose_words = 0
+intro = True
+intro_terms = set()
+INTRO_TERMS = ["dnat", "snat", "conntrack", "iptables", "nftables", "ipvs", "notrack", "netfilter",
+               "clusterip", "endpointslice", "daemonset", "link-local", "udp", "tcp", "nat table", "raw table"]
+prev_level = 1
+prev_kind = None
+callout_count = 0
+canvas_links = set()
+section_dashes = 0
+
+for kind, content, n in blocks:
+    # ---- code blocks ---------------------------------------------------
+    if kind == "code":
+        lang, body = content
+        if not lang:
+            fail(n, "code block has no language")
+        if prev_kind == "code":
+            fail(n, "two code blocks next to each other: add a sentence between them")
+        if lang == "bash":
+            for m in re.finditer(r"=\s*['\"]?\d{1,3}(\.\d{1,3}){3}\b", body):
+                fail(n, f"IP typed into a variable ({m.group(0).strip()}): set it with a command")
+            for m in re.finditer(r"\b[a-z][a-z0-9-]*-(?=[a-z0-9]{5}\b)(?=[a-z0-9]*\d)(?=[a-z0-9]*[a-z])[a-z0-9]{5}\b", body):
+                warn(n, f"'{m.group(0)}' looks like a random Pod name from the lab: set it with a command")
+        if lang == "bash" and re.search(r"<[a-z][a-z0-9-]*>", body):
+            warn(n, "a <placeholder> in a command: set the value with a command if one worked in the lab")
+        if re.search(r"\blab-[a-z0-9]{4,}", body):
+            fail(n, "a lab-<id> name is left in the code")
+        prev_kind = "code"
+        continue
+
+    # ---- headings ------------------------------------------------------
+    if kind == "head":
+        level = len(content) - len(content.lstrip("#"))
+        title = content.lstrip("#").strip().lower()
+        if level == 1:
+            fail(n, "a '#' (H1) heading inside the content: the H1 is the title only")
+        elif level > prev_level + 1:
+            fail(n, f"heading level skipped (H{prev_level} to H{level})")
+        prev_level = max(level, 2) if level > 1 else prev_level
+        if any(g in title for g in GENERIC_HEADINGS):
+            fail(n, f"generic heading: '{title}'")
+        if "production" in title:
+            fail(n, "separate 'Production' section: put production points in the flow")
+        if level == 2:
+            section_dashes = 0
+            if intro and len(intro_terms) > 2:
+                warn(n, f"the intro uses {len(intro_terms)} technical terms ({', '.join(sorted(intro_terms))}): describe the problem by what the user sees, and keep the mechanism for 'How it works'")
+            intro = False
+        prev_kind = "head"
+        continue
+
+    # ---- callouts ------------------------------------------------------
+    if kind == "callout":
+        if "kg-callout-card-blue" in content or "kg-callout-card-yellow" in content:
+            callout_count += 1
+        for link in re.findall(r'href="(https://draw\.devopsproject\.dev[^"]*)"', content):
+            canvas_links.add(link)
+        if "{{CANVAS_LINK}}" in content:
+            canvas_links.add("{{CANVAS_LINK}}")
+        for m in re.finditer(r"<code>", content):
+            before = content[max(0, m.start() - 8):m.start()]
+            if not before.endswith("<strong>"):
+                fail(n, "inline <code> in a callout is not inside <strong>")
+        words = len(plain(content).split())
+        prose_words += words
+        prev_kind = "callout"
+        continue
+
+    # ---- paragraphs and lists --------------------------------------------
+    para = content
+    is_list = all(re.match(r"^\s*([-*]|\d+\.)\s", l) for l in para.split("\n") if l.strip())
+    visible = plain(para)
+    words = len(visible.split())
+    prose_words += words
+    no_code = strip_code_spans(para)
+    low = plain(no_code).lower()
+
+    if not is_list:
+        if words > 40:
+            fail(n, f"paragraph has {words} words (at most about 40): split it")
+        sentences = [s for s in re.split(r"(?<=[.!?])\s+", plain(no_code).strip()) if len(s.split()) > 1]
+        if len(sentences) > 3:
+            fail(n, f"paragraph has {len(sentences)} sentences (at most 3): split it")
+        for s_ in sentences:
+            if len(s_.split()) > 25:
+                fail(n, f"sentence has {len(s_.split())} words (under 25): '{s_[:50]}...'")
+    if re.search(r",\s+which (is|are|means|[a-z]+s)\b", plain(no_code)):
+        warn(n, "a definition squeezed into a sentence with ', which is/means': explain the term in its own short sentence")
+    if re.search(r"\b(from here on|we call it|we'll call it|we will call it)\b", low):
+        fail(n, "an invented nickname: use the official name every time")
+    if intro:
+        intro_terms.update(t for t in INTRO_TERMS if re.search(r"\b" + t + r"\b", low))
+
+    for m in re.finditer(r"(\*\*)?`[^`]+`(\*\*)?", para):
+        if not (m.group(1) and m.group(2)):
+            fail(n, f"inline code {m.group(0).strip('*')} is not bold: write **`...`**")
+
+    for m in re.finditer(r"\?", no_code):
+        after = no_code[m.end():m.end() + 1]
+        before_q = no_code[:m.start()]
+        if "](" in before_q[-200:] and ")" not in before_q[before_q.rfind("]("):]:
+            continue  # inside a link URL
+        if after != "*" or no_code[m.end():m.end() + 2] == "**":
+            fail(n, "a question to the reader is not in italics: write *...?*")
+
+    for b in BANNED:
+        if re.search(r"(?<!\w)" + re.escape(b) + r"(?!\w)", low):
+            fail(n, f"banned phrase: '{b}'")
+    for m in re.finditer(TEST_WORDS, low):
+        fail(n, f"test word in the tip: '{m.group(0)}'")
+    for m in re.finditer(FILLER, low):
+        fail(n, f"filler word: '{m.group(0)}'")
+    if "→" in no_code or "->" in no_code:
+        fail(n, "arrow chain in a sentence: tell the flow in sentences")
+    section_dashes += no_code.count("—")
+    if section_dashes > 1:
+        fail(n, "more than one em dash in this section")
+    prev_kind = "para"
+
+# ---- whole-draft checks --------------------------------------------------
+limit = 1100 if hands_on else 1000
+if prose_words > limit:
+    fail(0, f"{prose_words} prose words, over the limit of {limit}: cut, then count again")
+if callout_count == 0:
+    fail(0, "no 💡 or ⚠️ callout")
+if len(canvas_links) > 1:
+    fail(0, "the diagram callouts use different canvas links: use one canvas link")
+
+if meta:
+    mt, md, slug = meta.get("meta_title", ""), meta.get("meta_description", ""), meta.get("slug", "")
+    if not mt or len(mt) > 60:
+        fail(0, f"meta_title is {len(mt)} characters (at most 60)")
+    if not 120 <= len(md) <= 140:
+        fail(0, f"meta_description is {len(md)} characters (must be 120 to 140)")
+    if not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", slug or "x_") or len(slug) > 60:
+        fail(0, f"slug '{slug}' must be lowercase words with hyphens, at most 60 characters")
+    if "custom_excerpt" in meta or "feature_image" in meta:
+        fail(0, "meta has custom_excerpt or feature_image: remove it")
+
+for line in fails + warns:
+    print(line)
+print(f"RESULT: {len(fails)} FAIL, {len(warns)} WARN, {prose_words} prose words "
+      f"(limit {limit}, hands-on {'yes' if hands_on else 'no'})")
+sys.exit(1 if fails else 0)

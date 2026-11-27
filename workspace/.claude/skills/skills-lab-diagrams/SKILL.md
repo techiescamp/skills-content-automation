@@ -35,10 +35,10 @@ The diagrams are **detailed technical diagrams**. They show how the feature real
 
 1. **Look at the reference diagrams first** (`diagram-style.png` and `zone-label-style.png` in the project files, or `project/reference/` in Claude Code). Match their compact spacing, icon size, colour use and zone labels. Our diagrams must be at least as clear and as tight as the reference.
 2. **Choose the type** of each diagram (section 3) and **plan every diagram** with coordinates.
-3. **Check the plan before you draw:** the spacing rules (content fills at least 75% of each frame, no gap over 80 px), that every text fits its box (the width check in section 6), and that every component has an arrow. Fix the plan first. This avoids most redraws.
-4. Draw them all in **one** `create_drawing` call.
+3. **Write the plan as a file and check it with the script before you draw.** The plan file is exactly the input you will send to `create_drawing`, plus a `"frames"` list with each frame's name, x, y, w and h. Run the plan check script (section 6) and fix the plan until it shows no FAIL. Also check by eye that no gap is over 80 px and that every component has an arrow. This avoids most redraws.
+4. Remove the `"frames"` key, then draw them all in **one** `create_drawing` call.
 5. Check the result with `export_drawing` and the checklist in section 7.
-6. **Fix mistakes on the same canvas.** If something is wrong, call `update_drawing` with the **same canvas id** and the full corrected description of **all** the diagrams of this tip. The canvas keeps its link, so the draft link stays the same, and the old version stays in the canvas history.
+6. **Fix mistakes on the same canvas.** If something is wrong, or the Step 9 review sends diagram issues, fix the plan file, run the plan check script again until it shows no FAIL, then call `update_drawing` with the **same canvas id** and the full corrected description of **all** the diagrams of this tip. The canvas keeps its link, so the draft link stays the same, and the old version stays in the canvas history.
 7. **At most 3 fix rounds.** If it still fails after 3 `update_drawing` calls, keep the best version and list the remaining problems in the reply.
 
 ## 3. Diagram types
@@ -117,13 +117,19 @@ A tip can mix types: for example, one Without vs With diagram followed by one re
 ### Words
 
 - Box names are 1 to 3 words, in official spelling.
-- Sub-text is 2 to 6 words, at most 2 lines in a box.
-- Arrow words are short verbs ("Watches", "Reads", "Creates").
+- **Words read as short sentences, not code fragments.** A reader should understand every label without the article.
+  - **Arrow words** read as a sentence with the part they start from: "[source] [arrow words] [target]". For example, kube-proxy → "Writes DNAT Rules" → iptables nat, or node-cache → "Asks CoreDNS Over TCP" → kube-dns-upstream. 2 to 5 words, starting with a verb.
+    - Wrong: "No DNAT", "Endpoint", "DNAT Race", "Writes raw + filter Rules".
+    - Right: "Skips The DNAT Rule", "Sends To CoreDNS Pod", "Race Drops The Query", "Writes NOTRACK Rules".
+  - **Sub-text** under a name says what the part does, in 2 to 6 words, and can include the key technical value. At most 2 lines in a box.
+    - Wrong: "PREROUTING, OUTPUT: NOTRACK", "INPUT, OUTPUT: ACCEPT", "1 Entry Per UDP Query".
+    - Right: "Marks DNS Packets NOTRACK", "Lets DNS Packets In", "Tracks Every UDP Lookup".
+  - **Notes** follow the same rule: a short phrase that says something ("Retry Waits Up To 30 s"), not a bare value.
 - **Start every word in the image with a capital letter**: box names, sub-text, arrow words, zone labels ("Gets Queue Messages", "Sets Replicas 0 To 5"). The only exceptions are official lower-case names and code, which keep their exact spelling (kube-apiserver, kubectl, etcd, `minReplicas`, `queue_messages`).
 - **No em dashes.** Use a colon.
 - Spell-check every label.
 - **No information boxes in the image.** No note panels, condition lists or explanation boxes inside the diagram. That information goes in the tip's text or a callout. Only add a note box if the user asks for one.
-  - **One exception:** a short note, only if it really helps. It is **at most 5 words**, plain text with **no box around it**, placed right next to the part or arrow it describes (for example, "Skips Conntrack" or "Resolved On The Same Node").
+  - **One exception:** a short note, only if it really helps. It is **at most 5 words**, plain text with **no box around it**, placed right next to the part or arrow it describes, within 20 px (for example, "Skips Conntrack" or "Resolved On The Same Node"). A note in empty space, away from its part, is not allowed.
 
 ### Icons, labels and steps
 
@@ -132,6 +138,11 @@ A tip can mix types: for example, one Without vs With diagram followed by one re
   - **No suitable icon?** Put a plain box of the same size in the icon's place and write the component name inside it. List it under "Missing icons" in the reply.
 - **Main label and sub-label under an icon:** the main label (component name) is **bigger** than the sub-label (main 20, sub 16). Both are **centred under the icon**, on the same centre line. The sub-label sits right under the main label, with a 5 px gap.
 - **Text in boxes is centred**, left to right and top to bottom, with equal padding on all sides (at least 20 px). A box with one word or one line has that text exactly in the centre.
+  - **A text extra is drawn from its left edge (`at.x`)**, not from its centre. So the tool does not centre it for you. Place it at **x = box x + (box w − text width) / 2**, with text width from the width formula in section 6, and set its `w` to the text width.
+  - **One line of text in a box:** use the node's own `label` instead of a text extra. The editor centres a node label for you.
+  - **Two lines (name and sub-text):** stack them as one block, and centre the block both ways: the space above the name equals the space below the sub-text.
+  - **Labels under an icon:** centre each one on the icon's centre line, with the same formula.
+  - The plan check script checks the centring and prints the x to use when a label is off-centre.
 - **Steps:** number every flow with `step` on the edges (orange badges), starting from the user. Put a step badge **beside** its arrow (10 px away, near the arrow's start), never on it.
 - **Watermark:** `@devopscube` as a small text extra, colour `#757575`, 20 px under the lowest element, right-aligned. Never use `style.brand`.
 
@@ -141,7 +152,7 @@ A tip can mix types: for example, one Without vs With diagram followed by one re
 - **Arrows almost touch, but never touch.** Each arrow ends 8 to 10 px before the icon or box it points to, and starts 8 to 10 px after the one it leaves.
 - **Arrows are aligned.** A straight arrow runs from the centre of one side to the centre of the facing side. A vertical arrow lines up with the centre of both the source and the target. If they can't line up, move the box, or use one clean L-turn (`route: "elbow"`).
 - **Arrow labels:** each label sits next to its **own** arrow, centred on it, never next to a different part. Leave the **same gap (10 px) between the label and the arrow**, and keep equal free space on all four sides of the label. If one side has nothing near it, keep the label close to its arrow anyway, neatly aligned. Never let a label float far away or drift towards a box.
-- **Nothing overlaps.** Step numbers, labels and icon names never sit on top of a line, an arrow, a box border or a zone border.
+- **Nothing overlaps.** Step numbers, labels and icon names never sit on top of a line, an arrow, a box border or a zone border. **An arrow never runs along a box or zone border;** keep at least 20 px between an arrow and any border it passes.
 
 ## 6. Tool quirks and measuring
 
@@ -149,13 +160,14 @@ A tip can mix types: for example, one Without vs With diagram followed by one re
 
 - Use `layout: "manual"` with `at: {x, y, w, h}` on every node, zone and extra.
 - **Never give an edge a `label` in manual layout. It crashes the tool.** Put arrow words as small `text` extras: above a horizontal arrow, or to the right of a vertical one, clear of the step badge.
-- A `\n` in a node label is dropped. For name + sub-text: leave `label` empty, and add a name text extra (normal) and a sub-text extra (small) inside the box, centred.
+- A `\n` in a node label is dropped. For name + sub-text: leave `label` empty, and add a name text extra (normal) and a sub-text extra (small) inside the box, centred with the formula in "Icons, labels and steps".
 - Text colour on an extra is set with `stroke`.
 - For a small note, use an empty rectangle node with a small text extra inside it. A `note` extra ignores `size: small`.
 
 ### Measuring (before drawing and after export)
 
 - **Labels under or beside an icon are separate text extras with their own width,** never the icon node's own `label`. An icon node is only as wide as the icon, so its label gets cut. In the plan, write the computed text width next to every label.
+- **The plan check script** does the width, frame, zone, font, edge and fill checks for you. In Claude Code, run `python3 .claude/skills/skills-lab-diagrams/check_plan.py runs/<slug>/diagram-plan.json`. In the desktop app, save the code in Appendix A as `check_plan.py` (once per chat), save the plan as `diagram-plan.json`, and run `python3 check_plan.py diagram-plan.json`. Boxes with two lines of text (a name and a sub-text such as "PREROUTING + OUTPUT, Port 53") need the width of the longer line.
 - **Width check for every label:** text width is about **0.6 × font size × number of characters**. For example, "NOTRACK Rule" (12 characters) at size 16 is about 115 px wide, so its node needs `w` of at least 135 px (20 px padding). An icon node narrower than its label cuts the label. Check this for every label in the plan before drawing, and give each text enough width so it's never cut off.
 - **No text is wider than its box, its zone or the frame.** Labels and notes on the right edge must end at least 20 px inside the frame. **Side labels** (text to the right or left of an icon) and short notes must end at least 20 px inside their zone's border; if not, shorten the text, move the icon, or widen the zone. A label that touches or crosses a zone border counts as cut off.
 - **Spacing:** content (the bounding box of all parts) fills at least **75%** of each frame's area, and no gap between two neighbouring parts is more than **80 px**.
@@ -172,7 +184,8 @@ A tip can mix types: for example, one Without vs With diagram followed by one re
 - [ ] Most arrows black. At most 2 accent colours, only on the key flow; green only for the good path. At most 6 fills.
 - [ ] Zone label boxes fixed in the zone's top-left corner, flush with the top and left borders, all in the same style.
 - [ ] Line-style coloured icons where they exist, all the same size. A labelled box wherever no icon was found, listed in the reply.
-- [ ] Main labels bigger than sub-labels, both centred under the icon. Text centred in boxes with equal padding.
+- [ ] Main labels bigger than sub-labels, both centred under the icon. Text centred in boxes with equal padding (the plan script's centring check passed).
+- [ ] Every arrow label reads as a sentence with its source and target, and every sub-text says what the part does. No bare code fragments like "No DNAT" or "INPUT, OUTPUT: ACCEPT".
 - [ ] Every word starts with a capital letter (except official lower-case names and code), spelled right, no em dashes, no stray text.
 - [ ] No information or note boxes. Any note is at most 5 words, plain text, with no box.
 - [ ] Numbered flow with a clear start and end. Every component has at least one arrow.
@@ -183,3 +196,248 @@ A tip can mix types: for example, one Without vs With diagram followed by one re
 - [ ] Compared with the reference diagrams: at least as tight, as clear and as easy to follow.
 - [ ] Every fact matches the tip and the official docs (field names, arrow directions, order).
 - [ ] Watermark present.
+
+## Appendix A: check_plan.py
+
+Save this code exactly as it is. It uses a four-backtick fence because the code itself contains three backticks.
+
+````python
+#!/usr/bin/env python3
+"""Skills Content Lab: checks a diagram plan before create_drawing / update_drawing.
+
+Usage: python3 check_plan.py plan.json
+
+plan.json is exactly the input you will send to create_drawing (layout
+"manual"), plus one extra top-level key the tool does not use:
+  "frames": [{"name": "1. Architecture", "x": 0, "y": 0, "w": 1200, "h": 675}, ...]
+Remove "frames" before you send the plan to the tool.
+
+Prints one FAIL or WARN line per problem, then a RESULT line.
+Exit code 1 if anything FAILs.
+"""
+import json
+import sys
+
+plan = json.load(open(sys.argv[1], encoding="utf-8"))
+SIZES = {"small": 16, "normal": 20, "medium": 20, "large": 28, "xlarge": 36}
+fails, warns = [], []
+
+
+def fail(msg):
+    fails.append("FAIL " + msg)
+
+
+def warn(msg):
+    warns.append("WARN " + msg)
+
+
+def text_width(text, size):
+    """Width in px. Capitals and digits are wider than small letters."""
+    def line_width(line):
+        w = 0.0
+        for ch in line:
+            if ch.isupper() or ch.isdigit():
+                w += 0.72
+            elif ch.islower():
+                w += 0.58
+            elif ch == " ":
+                w += 0.32
+            else:
+                w += 0.45
+        return w * size
+    return max((line_width(l) for l in str(text).split("\n")), default=0)
+
+
+def box(at):
+    return at.get("x", 0), at.get("y", 0), at.get("w"), at.get("h")
+
+
+# ---- style -------------------------------------------------------------
+style = plan.get("style", {})
+if str(style.get("font", "")).lower() != "playpen sans":
+    fail("style.font must be \"Playpen Sans\"")
+if style.get("corners") != "sharp":
+    fail("style.corners must be \"sharp\"")
+if style.get("sketchy") is not False:
+    fail("style.sketchy must be false")
+if plan.get("title"):
+    fail("no title inside the image: remove \"title\"")
+if style.get("brand"):
+    fail("never use style.brand: the watermark is a text extra")
+if plan.get("layout") != "manual":
+    fail("layout must be \"manual\"")
+
+frames = plan.get("frames", [])
+if not frames:
+    fail("add a \"frames\" list (name, x, y, w, h) so the frame checks can run")
+for f in frames:
+    ratio = f["w"] / f["h"]
+    if not (abs(ratio - 16 / 9) < 0.02 or abs(ratio - 4 / 5) < 0.02):
+        fail(f"frame '{f['name']}' is {f['w']}x{f['h']}: it must be exactly 16:9 or 4:5")
+
+
+def frame_of(x, y):
+    for f in frames:
+        if f["x"] <= x <= f["x"] + f["w"] and f["y"] <= y <= f["y"] + f["h"]:
+            return f
+    return None
+
+
+zones = {z["id"]: z for z in plan.get("zones", []) if z.get("at")}
+
+
+def zone_containing(x, y):
+    best = None
+    for z in zones.values():
+        zx, zy, zw, zh = box(z["at"])
+        if zw and zh and zx <= x <= zx + zw and zy <= y <= zy + zh:
+            if best is None or zw * zh < best["at"]["w"] * best["at"]["h"]:
+                best = z
+    return best
+
+
+items = []  # (name, x, y, right_edge, bottom) for frame fill and edge checks
+texts = []  # (name, text, x, y, width, size, centre_x, centre_y) of text extras
+
+
+def node_containing(x, y):
+    best = None
+    for nd in plan.get("nodes", []):
+        at = nd.get("at")
+        if not at or nd.get("shape") == "plain" or not at.get("w") or not at.get("h"):
+            continue
+        nx, ny, nw, nh = box(at)
+        if nx <= x <= nx + nw and ny <= y <= ny + nh:
+            if best is None or nw * nh < best["at"]["w"] * best["at"]["h"]:
+                best = nd
+    return best
+
+# ---- zones: the label must be empty (the corner label box is a node) ----
+for z in plan.get("zones", []):
+    if z.get("label"):
+        fail(f"zone '{z['id']}' has a label: leave it empty and draw the corner label box as a node")
+    if z.get("at"):
+        x, y, w, h = box(z["at"])
+        if w and h:
+            items.append((f"zone {z['id']}", x, y, x + w, y + h))
+
+# ---- nodes -------------------------------------------------------------
+for nd in plan.get("nodes", []):
+    at = nd.get("at")
+    if not at:
+        fail(f"node '{nd['id']}' has no at: every node needs at {{x, y, w, h}}")
+        continue
+    x, y, w, h = box(at)
+    if not w or not h:
+        fail(f"node '{nd['id']}' needs both w and h")
+        continue
+    label = nd.get("label", "")
+    if nd.get("icon") and label:
+        fail(f"node '{nd['id']}' has an icon and a label: draw the name as a separate text extra with its own width")
+    elif label:
+        need = text_width(label, 20) + 40
+        if need > w:
+            fail(f"node '{nd['id']}' label \"{label}\" needs about {need:.0f} px but the node is {w} px wide")
+    items.append((f"node {nd['id']}", x, y, x + w, y + h))
+
+# ---- extras ------------------------------------------------------------
+for i, ex in enumerate(plan.get("extras", [])):
+    at = ex.get("at", {})
+    x, y, w, h = box(at)
+    name = ex.get("id") or f"extra #{i + 1} ({ex.get('kind')})"
+    txt = ex.get("text") or ex.get("label") or ex.get("heading") or ""
+    size = SIZES.get(ex.get("size", "normal"), 20)
+    if ex.get("kind") in ("text", "note") and txt:
+        need = text_width(txt, size) + (0 if ex.get("kind") == "text" else 40)
+        if not w:
+            fail(f"{name} \"{txt[:30]}\" has no w: give it a width of at least {need:.0f} px")
+            w = need
+        elif need > w:
+            fail(f"{name} \"{txt[:30]}\" needs about {need:.0f} px but is {w} px wide")
+        right = x + need
+        cx, cy = x + need / 2, y + size * 0.65
+        texts.append((name, txt, x, y, need, size, cx, cy))
+        f = frame_of(cx, cy)
+        if f is None:
+            if "." not in str(txt)[:4]:  # frame name labels sit outside the frame on purpose
+                warn(f"{name} \"{txt[:30]}\" is outside every frame")
+        else:
+            if right > f["x"] + f["w"] - 20:
+                fail(f"{name} \"{txt[:30]}\" ends {right - (f['x'] + f['w']):.0f} px from the frame's right edge (keep 20 px inside)")
+            if x < f["x"] + 20:
+                fail(f"{name} \"{txt[:30]}\" starts less than 20 px inside the frame")
+            host = node_containing(cx, cy)
+            if host and ex.get("kind") == "text":
+                hx, hy, hw, hh = box(host["at"])
+                if x < hx + 10 or right > hx + hw - 10:
+                    fail(f"{name} \"{txt[:30]}\" is wider than box '{host['id']}' ({hw} px): widen the box or shorten the text")
+            z = zone_containing(cx, cy)
+            if z:
+                zx, zy, zw, zh = box(z["at"])
+                if right > zx + zw - 20:
+                    fail(f"{name} \"{txt[:30]}\" crosses or touches zone '{z['id']}' (keep 20 px inside)")
+            items.append((name, x, y, right, y + (h or size * 1.3)))
+
+# ---- centring: text in boxes and under icons -----------------------------
+by_box = {}
+for t in texts:
+    name, txt, x, y, need, size, cx, cy = t
+    host = node_containing(cx, cy)
+    if host and host.get("shape") != "plain":
+        by_box.setdefault(host["id"], []).append(t)
+        hx, hy, hw, hh = box(host["at"])
+        if abs(cx - (hx + hw / 2)) > 6:
+            fail(f"{name} \"{txt[:30]}\" is off-centre in box '{host['id']}' by {cx - (hx + hw / 2):+.0f} px: use x = {hx + (hw - need) / 2:.0f}")
+        continue
+    for nd in plan.get("nodes", []):
+        at = nd.get("at") or {}
+        if nd.get("icon") and at.get("w") and at.get("h"):
+            ix, iy, iw, ih = box(at)
+            below = iy + ih - 5 <= y <= iy + ih + 70
+            overlaps = x < ix + iw and x + need > ix
+            if below and overlaps and abs(cx - (ix + iw / 2)) > 6:
+                fail(f"{name} \"{txt[:30]}\" is not centred under icon '{nd['id']}' (off by {cx - (ix + iw / 2):+.0f} px): use x = {ix + (iw - need) / 2:.0f}")
+                break
+for bid, ts in by_box.items():
+    host = next(nd for nd in plan["nodes"] if nd["id"] == bid)
+    hx, hy, hw, hh = box(host["at"])
+    top = min(t[3] for t in ts)
+    bottom = max(t[3] + t[5] * 1.25 for t in ts)
+    gap_top, gap_bottom = top - hy, hy + hh - bottom
+    if abs(gap_top - gap_bottom) > 8:
+        fail(f"text in box '{bid}' is not centred top to bottom (space above {gap_top:.0f} px, below {gap_bottom:.0f} px): move it by {(gap_bottom - gap_top) / 2:+.0f} px")
+
+# ---- arrow labels and sub-text: words, not fragments ----------------------
+FRAGMENTS = ["no dnat", "endpoint", "input, output", "prerouting", "output:"]
+for name, txt, *_ in texts:
+    low = str(txt).lower()
+    if any(f in low for f in FRAGMENTS) or ":" in low and "," in low:
+        warn(f"{name} \"{txt[:30]}\" looks like a code fragment: write a short phrase that says what happens")
+
+# ---- edges -------------------------------------------------------------
+for e in plan.get("edges", []):
+    if e.get("label"):
+        fail(f"edge {e['from']}->{e['to']} has a label: it crashes manual layout; use a text extra")
+    if e.get("width", 1) != 1:
+        fail(f"edge {e['from']}->{e['to']} has width {e['width']}: all lines are width 1")
+
+# ---- frame fill --------------------------------------------------------
+for f in frames:
+    inside = [it for it in items
+              if f["x"] <= (it[1] + it[3]) / 2 <= f["x"] + f["w"] and f["y"] <= (it[2] + it[4]) / 2 <= f["y"] + f["h"]]
+    if not inside:
+        fail(f"frame '{f['name']}' has nothing in it")
+        continue
+    bx0, by0 = min(i[1] for i in inside), min(i[2] for i in inside)
+    bx1, by1 = max(i[3] for i in inside), max(i[4] for i in inside)
+    fill = (bx1 - bx0) * (by1 - by0) / (f["w"] * f["h"])
+    if fill < 0.75:
+        fail(f"frame '{f['name']}': content fills {fill:.0%} of the frame (at least 75%): tighten the layout or shrink the frame")
+    if bx1 > f["x"] + f["w"] or by1 > f["y"] + f["h"] or bx0 < f["x"] or by0 < f["y"]:
+        fail(f"frame '{f['name']}': something sticks out of the frame")
+
+for line in fails + warns:
+    print(line)
+print(f"RESULT: {len(fails)} FAIL, {len(warns)} WARN")
+sys.exit(1 if fails else 0)
+````
