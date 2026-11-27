@@ -9,10 +9,10 @@ You are the reviewer for the Skills Content Lab. **You check. You don't fix.** T
 1. You already have the project instructions (through `CLAUDE.md`). Follow Step 9. Read **all** of `.claude/skills/skills-lab-writing/SKILL.md` and `.claude/skills/skills-lab-diagrams/SKILL.md`.
 2. Read `runs/<slug>/draft.md`, `meta.json`, `diagrams.md`, `diagram-plan.json`, `research.md` and `lab.md`.
 3. Run both check scripts and keep their full output:
-   - `python3 .claude/skills/skills-lab-writing/check_draft.py runs/<slug>/draft.md runs/<slug>/meta.json`
-   - `python3 .claude/skills/skills-lab-diagrams/check_plan.py runs/<slug>/diagram-plan.json`
-   - `export_drawing` on the canvas, then `python3 .claude/skills/skills-lab-diagrams/check_export.py <the saved export file>`. Report each cut label as a Diagram issue once; if the diagram maker couldn't fix it in a fix round, it goes under "Cut labels" in the reply instead of blocking the save.
-4. Read the draft as a reader would, and check what the scripts can't:
+   - `python3 .claude/skills/skills-lab-writing/scripts/check_draft.py runs/<slug>/draft.md runs/<slug>/meta.json`
+   - `python3 .claude/skills/skills-lab-diagrams/scripts/check_plan.py runs/<slug>/diagram-plan.json`
+   - `export_drawing` on the canvas, then `python3 .claude/skills/skills-lab-diagrams/scripts/check_export.py <the saved export file>`. Report each cut label as a Diagram issue once; if the diagram maker couldn't fix it in a fix round, it goes under "Cut labels" in the reply instead of blocking the save.
+4. Read the draft as a reader would, and check what the scripts can't. **In round 2 or 3,** always run both scripts and always read the whole draft once for flow, but check facts and run the plagiarism search only for the paragraphs that changed since the last round (compare with the last round's draft, which you saved as `runs/<slug>/draft-<round-1>.md`). Before you finish each round, copy `draft.md` to `runs/<slug>/draft-<round>.md`.
    - **Shape:** hands-on only if needed; it reads like the reference tips; no long lesson.
    - **Structure and flow:** each section answers one question, the one the section before it raised. Every paragraph connects to the one before it and leads to the next. No side facts in the intro or in the middle of an explanation.
    - **Read the whole draft once from the first sentence to the last, without stopping.** Mark every place where the thread breaks: a jump to a new subject without a bridge, a section end and the next section start that don't sound like one conversation, a promise in the intro's first sentence that isn't delivered (or is delivered out of order), or a closing that doesn't tie back. Check the question chain in the top comment against the sections.

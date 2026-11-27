@@ -212,6 +212,43 @@ for name, txt, *_ in texts:
     if any(f in low for f in FRAGMENTS) or ":" in low and "," in low:
         warn(f"{name} \"{txt[:30]}\" looks like a code fragment: write a short phrase that says what happens")
 
+# ---- parts per frame and crossing arrows ---------------------------------
+centres = {}
+for nd in plan.get("nodes", []):
+    at = nd.get("at") or {}
+    if at.get("w") and at.get("h"):
+        centres[nd["id"]] = (at["x"] + at["w"] / 2, at["y"] + at["h"] / 2)
+for f in frames:
+    parts = [i for i, (cx, cy) in centres.items()
+             if f["x"] <= cx <= f["x"] + f["w"] and f["y"] <= cy <= f["y"] + f["h"]]
+    labels = [i for i in parts if next((n for n in plan["nodes"] if n["id"] == i), {}).get("shape") == "rectangle"
+              and next((n for n in plan["nodes"] if n["id"] == i), {}).get("at", {}).get("h", 99) <= 50]
+    count = len(parts) - len(labels)  # zone label boxes don't count
+    if count > 25:
+        fail(f"frame '{f['name']}' has {count} parts (at most 25): split it into two diagrams")
+    dashed = [e for e in plan.get("edges", []) if e.get("style") == "dashed"
+              and e.get("from") in parts and e.get("to") in parts]
+    if len(dashed) > 6:
+        warn(f"frame '{f['name']}' has {len(dashed)} dashed arrows: group the set-up arrows or move them to their own diagram")
+
+
+def crosses(a, b, c, d):
+    def ccw(p, q, r):
+        return (r[1] - p[1]) * (q[0] - p[0]) - (q[1] - p[1]) * (r[0] - p[0])
+    return (ccw(a, b, c) * ccw(a, b, d) < 0) and (ccw(c, d, a) * ccw(c, d, b) < 0)
+
+
+segs = [(e, centres[e["from"]], centres[e["to"]]) for e in plan.get("edges", [])
+        if e.get("from") in centres and e.get("to") in centres and e.get("route", "elbow") in ("straight", "elbow")]
+for i in range(len(segs)):
+    for j in range(i + 1, len(segs)):
+        e1, a, b = segs[i]
+        e2, c, d = segs[j]
+        if len({e1["from"], e1["to"], e2["from"], e2["to"]}) < 4:
+            continue
+        if crosses(a, b, c, d):
+            warn(f"arrows {e1['from']}->{e1['to']} and {e2['from']}->{e2['to']} may cross: move a part or reroute one")
+
 # ---- edges -------------------------------------------------------------
 for e in plan.get("edges", []):
     if e.get("label"):

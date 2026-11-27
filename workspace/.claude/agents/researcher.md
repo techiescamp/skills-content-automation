@@ -20,4 +20,8 @@ You are the researcher for the Skills Content Lab.
    - anything you could not verify (marked "not verified, do not use")
 
    Never paste sentences from sources.
-7. Reply with one short line: the file path and the production use case you chose.
+7. Write `runs/<slug>/flow.md`, the plan both the writer and the diagram maker follow:
+   - the **question chain** the tip answers, in order (for example: What problem? → What is it? → How does a lookup reach it? → What if it isn't cached? → How do I turn it on? → How do I know it works?)
+   - the **diagrams** the tip needs (see the diagrams skill, section 3, for the types), and for each one its **numbered steps**: what moves from where to where, through which real objects (rules, tables, interfaces, Services), with the IPs, ports and protocols
+   - for each diagram, the parts that are outside the main zone (they go above or below it)
+8. Reply with one short line: the file paths and the production use case you chose.
