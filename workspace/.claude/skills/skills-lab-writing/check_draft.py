@@ -112,6 +112,12 @@ GENERIC_HEADINGS = [
 ]
 
 prose_words = 0
+first_para = None
+last_para = ""
+LINK_START = r"^(so|because|but|then|now|next|first|finally|also|however|instead|that's why|this means|as a result|after that|this|that|these|those|it|they|here|once|when|if|without|with that|in step)\b"
+LINK_ANY = r"\b(because|so that|which means|as a result|that's why|this means)\b"
+paras_in_section = 0
+prev_level_section_has_heading = False
 intro = True
 intro_terms = set()
 INTRO_TERMS = ["dnat", "snat", "conntrack", "iptables", "nftables", "ipvs", "notrack", "netfilter",
@@ -135,6 +141,21 @@ for kind, content, n in blocks:
                 fail(n, f"IP typed into a variable ({m.group(0).strip()}): set it with a command")
             for m in re.finditer(r"\b[a-z][a-z0-9-]*-(?=[a-z0-9]{5}\b)(?=[a-z0-9]*\d)(?=[a-z0-9]*[a-z])[a-z0-9]{5}\b", body):
                 warn(n, f"'{m.group(0)}' looks like a random Pod name from the lab: set it with a command")
+        if lang == "bash":
+            for ln in body.split("\n"):
+                if len(ln) > 100 and "http" not in ln:
+                    warn(n, f"a {len(ln)}-character line in a code block: split it over several lines with \\")
+            if "<<" not in body:
+                cmds, cont = 0, False
+                for ln in body.split("\n"):
+                    s_ = ln.strip()
+                    if not s_ or s_.startswith("#"):
+                        continue
+                    if not cont:
+                        cmds += 1
+                    cont = s_.endswith("\\")
+                if cmds > 3:
+                    warn(n, f"{cmds} commands in one code block: one step per block, with a sentence before each")
         if lang == "bash" and re.search(r"<[a-z][a-z0-9-]*>", body):
             warn(n, "a <placeholder> in a command: set the value with a command if one worked in the lab")
         if re.search(r"\blab-[a-z0-9]{4,}", body):
@@ -157,6 +178,8 @@ for kind, content, n in blocks:
             fail(n, "separate 'Production' section: put production points in the flow")
         if level == 2:
             section_dashes = 0
+            paras_in_section = 0
+            prev_level_section_has_heading = True
             if intro and len(intro_terms) > 2:
                 warn(n, f"the intro uses {len(intro_terms)} technical terms ({', '.join(sorted(intro_terms))}): describe the problem by what the user sees, and keep the mechanism for 'How it works'")
             intro = False
@@ -165,6 +188,10 @@ for kind, content, n in blocks:
 
     # ---- callouts ------------------------------------------------------
     if kind == "callout":
+        if "kg-callout-card-grey" in content and "diagram below" not in last_para.lower() and "diagram shows" not in last_para.lower():
+            warn(n, "introduce the diagram in the sentence before it: 'The diagram below shows how…'")
+        if "kg-callout-card-grey" in content and paras_in_section > 3 and prev_level_section_has_heading:
+            warn(n, f"this diagram comes after {paras_in_section} paragraphs of its section: put it within the first 2 or 3 paragraphs, then walk through its steps")
         if "kg-callout-card-blue" in content or "kg-callout-card-yellow" in content:
             callout_count += 1
         for link in re.findall(r'href="(https://draw\.devopsproject\.dev[^"]*)"', content):
@@ -226,6 +253,18 @@ for kind, content, n in blocks:
         fail(n, f"filler word: '{m.group(0)}'")
     if "→" in no_code or "->" in no_code:
         fail(n, "arrow chain in a sentence: tell the flow in sentences")
+    paras_in_section += 1
+    if first_para is None:
+        first_para = low
+        if "you will learn" not in low:
+            warn(n, "the intro should open with what the reader will learn: 'In this guide, you will learn …'")
+    last_para = para
+    if not is_list:
+        sents = [s for s in re.split(r"(?<=[.!?])\s+", plain(no_code).strip()) if len(s.split()) > 1]
+        if len(sents) >= 3:
+            linked = sum(1 for s in sents[1:] if re.match(LINK_START, s.strip().strip("*"), re.I) or re.search(LINK_ANY, s, re.I))
+            if linked == 0:
+                warn(n, "no sentence in this paragraph links to the one before it: add a linking word (so, because, but, then, this means…)")
     section_dashes += no_code.count("—")
     if section_dashes > 1:
         fail(n, "more than one em dash in this section")

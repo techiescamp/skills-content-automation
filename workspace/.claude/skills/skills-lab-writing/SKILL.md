@@ -25,12 +25,38 @@ These rules turn the research and lab results into a tip. They go with the proje
 
 A tip has **3 or 4 H2 sections** (at most 5). The usual shape is below, but pick headings that fit the topic.
 
-1. **Intro.** No heading. It has three parts:
-   - The real problem or situation, in 2 to 4 short paragraphs.
+1. **Intro.** No heading. Follow this order (it is the editor's own intro style):
+   1. **One sentence on what the reader will learn**, naming the 2 or 3 things the tip delivers, in the order the sections deliver them. For example: "In this guide, you will learn what NodeLocal DNSCache is, how it works in Kubernetes, and how to test it on a Kubernetes cluster."
+   2. **A one-line bridge into the scenario:** "Let's start with a real-world problem."
+   3. **The real problem, told as a short story** in 2 to 4 short paragraphs, with a linking word in almost every sentence ("So", "Because of this", "As a result", "This becomes a problem when…").
+   4. **One sentence that introduces the diagram** ("The diagram below shows how a lookup from **`checkout-api`** leaves its node to reach a CoreDNS Pod on another node."), then the diagram callout.
+   5. **The italic question** the tip answers ("*So can the node answer repeated lookups itself?*").
+   6. **A transition into the first section:** "Let's look at how NodeLocal DNSCache does this, and how to set it up."
+
+   This is a complete example of the intro (each line is a paragraph):
+
+   > In this guide, you will learn what NodeLocal DNSCache is, how it works in Kubernetes, and how to test it on a Kubernetes cluster.
+   >
+   > Let's start with a real-world problem.
+   >
+   > Let's say a **`checkout-api`** app calls a **`payments`** Service on every request. Before each call, the app needs the Service's IP. So it asks the cluster's DNS server, CoreDNS.
+   >
+   > The CoreDNS Pods can run on a different node. Because of this, every lookup may cross the network.
+   >
+   > This becomes a problem on a busy node. Some of these lookups get dropped on the way, and the app waits and retries. As a result, one lookup can take [up to 30 seconds](https://kubernetes.io/docs/tasks/administer-cluster/nodelocaldns/#:~:text=up%20to%2030s), and the checkout request hangs for that whole time.
+   >
+   > The diagram below shows how a lookup from **`checkout-api`** leaves its node to reach a CoreDNS Pod on another node.
+   >
+   > (diagram callout)
+   >
+   > *So can the node answer repeated lookups itself?*
+   >
+   > Let's look at how NodeLocal DNSCache does this, and how to set it up.
+
+   More rules for the intro:
    - Keep the intro on the problem only. **Describe the problem by what the user sees** (a slow checkout, a lookup that hangs), and use **at most two technical terms** in the whole intro. The full mechanism (DNAT, conntrack races) belongs in "How it works", not in the intro.
      - Wrong: "The DNAT step, which rewrites the Service IP to a Pod IP, can also hit conntrack races. In a race, two packets update the same conntrack entry at the same moment, and one of them is dropped."
      - Right: "On a busy node, the kernel has to track every one of these lookups. Under heavy load, some lookups get dropped, and the app waits for a retry. One lookup can then take [up to 30 seconds](…), and the checkout request hangs."
-   - A transition into the solution.
    - **If the problem is a flow or a scenario** (for example, a DNS query crossing nodes and conntrack), add a diagram right after the problem paragraphs that shows that scenario. The reader should see the problem, not only read it. This counts as one of the tip's diagrams.
    - Use only words a beginner knows in the intro. Leave out options and details that need extra background (for example, `ndots:5`). If such a detail matters, explain it later in plain words, or leave it out.
 2. **Concept** (`##`): what it is, in 1 to 3 short paragraphs. Use this pattern:
@@ -39,12 +65,12 @@ A tip has **3 or 4 H2 sections** (at most 5). The usual shape is below, but pick
    3. **What it is made of,** only after 1 and 2.
    - Wrong: "NodeLocal DNSCache is a DNS cache that runs on every node. It is a DaemonSet, so each node gets one node-local-dns Pod."
    - Right: "NodeLocal DNSCache puts a small DNS cache on every node. A cache keeps recent answers, so when a Pod asks for the same name again, the answer comes back from the same node, without a trip to CoreDNS. Behind the scenes, it's a DaemonSet that runs one **`node-local-dns`** Pod on each node."
-3. **How it works** (`##`): the core flow in simple terms, told as connected sentences. Don't write arrow chains like `Pod → kube-dns IP → CoreDNS` in the text; the diagram shows the flow. Put the **diagram** right after the flow is introduced, then explain each step in sentences that follow one another.
+3. **How it works** (`##`): the core flow in simple terms, told as connected sentences. Don't write arrow chains like `Pod → kube-dns IP → CoreDNS` in the text; the diagram shows the flow. Put the **diagram** right after the flow is introduced, **within the first two or three paragraphs of the section**, then explain each step in sentences that follow one another, in the same order as the numbered steps in the diagram. Never put the diagram after the whole explanation; the reader needs the picture while reading the steps.
 4. **Using it** (`##`, for example "Configuring Sync Waves"): the key snippets (section 2), each explained in plain words. **Or, when the topic needs it, a hands-on section** (`##`, for example "Enabling NodeLocal DNSCache"): the short tested steps (section 2).
    - **Options the tip doesn't cover** (for example, IPVS mode) go in **one sentence at the start of the "Using it" or hands-on section**, or in a 💡 callout. Never put them in the intro or the concept part, where they break the story. For example: "NodeLocal DNSCache also works with IPVS mode, but that needs a kubelet change, so this tip uses iptables mode, the default." Don't use a list for this, and never write "We did not test it".
 5. **Important behavior** (`##`, optional): one or two things the reader must know, such as a default, a limit or a common mistake. Often a ⚠️ callout is enough instead of a section.
    - **Never add a separate "Production" section** (like "X in Production"). Production use comes from the running example and the scenarios, all through the tip. Put each production point (failure, scale, upgrades, limits) where it belongs in the flow.
-6. **Closing:** one or two short sentences that sum up the concept. No heading. For example: "In simple terms, Sync Waves let you decide which resources Argo CD applies first, second and third."
+6. **Closing:** one or two short sentences that sum up the concept and **tie back to the promise in the first sentence of the intro** (what it is, how it works, how you tested it). No heading. For example: "In simple terms, Sync Waves let you decide which resources Argo CD applies first, second and third."
 
 Never add "Key Takeaways", "Final Thoughts", "Conclusion", FAQ, an intro like "Here's your tip", or an outro like "Let me know if…".
 
@@ -121,6 +147,17 @@ It replaces the "Using it" section.
 
 - Never use the wrong language (for example, never `golang` or `bash` for YAML).
 - One command per line. No `$` prompt. Keep code minimal: only what the explanation needs.
+- **One step per code block,** with a sentence before it that says what this step does and why. A block may hold 2 or 3 short commands only when they do the same job (for example, two `kubectl get` commands that list where Pods run). Never put download, set-variables and edit-file in one block.
+- **No cramped lines.** Split a long command over several lines with `\`, one option or one expression per line. Keep every line under about 100 characters; only a long URL may be longer, on its own line. For example:
+
+  ```bash
+  sed -i \
+    -e "s/__PILLAR__LOCAL__DNS__/169.254.20.10/g" \
+    -e "s/__PILLAR__DNS__DOMAIN__/cluster.local/g" \
+    -e "s/__PILLAR__DNS__SERVER__/$coredns/g" \
+    nodelocaldns.yaml
+  ```
+- **The hands-on rhythm** for every step: a sentence on why → the command block → one line on what the output shows → the output → what to notice in it. When something odd or surprising shows up in the output, point it out ("Notice that…").
 - **Create resources with `kubectl apply -f - <<EOF`.** Put the manifest inside the command, in one `bash` code block, so the reader can copy and run it in one go:
 
   ```bash
@@ -176,7 +213,7 @@ Put each diagram right after the part of the text it explains. There is no fixed
 <div class="kg-card kg-callout-card kg-callout-card-grey"><div class="kg-callout-emoji">🖼️</div><div class="kg-callout-text"><strong>Diagram 1 of 2:</strong> Architecture. <a href="https://draw.devopsproject.dev/...">Open the Excalidraw canvas</a> and export frame "1. Architecture". Replace this box with the image before publishing.</div></div>
 ```
 
-On the next line after the callout, write one sentence that says what the diagram shows. Then connect it to the next part.
+**Introduce every diagram before it**, with one sentence that says what it shows: "The diagram below shows how…". After the callout, go straight on with the explanation, walking through the diagram's numbered steps in order ("In step 1…", "Then…"), or with the italic question that leads to the next part.
 
 ### Links
 
@@ -232,6 +269,34 @@ Send these as fields of `create_draft_post`, **not** in the content:
 ## 4. Writing style
 
 **Write like an experienced engineer explaining a concept to another engineer sitting next to them.** Explain **why** before **how**.
+
+### House style: DevOpsCube with the iximiuz Labs walk-through feel
+
+The tips mix the DevOpsCube rules in this skill with the hands-on, guided feel of the tutorials at https://labs.iximiuz.com (for example, "How Container Networking Works: Building a Bridge Network From Scratch"). Before writing, open one of those tutorials once and notice how it keeps the reader with it. Take the **feel**, never the words or the structure of a specific article. When this section and simple English disagree, simple English wins.
+
+What to take from the iximiuz Labs style:
+
+- **Say up front what the reader will get,** then deliver it in that order. Our intro's first sentence does this ("In this guide, you will learn…").
+- **Walk the reader through it as a guide sitting next to them.** Use "we" and "let's" for the walk-through ("Let's check where the Pod runs."), and "you" for what the reader does on their own cluster.
+- **Every step has the same rhythm:** why we need this step, the command, what the output shows, and what to notice in it.
+- **Keep the reader oriented.** After each big part, one sentence says what we know now and what comes next. For example: "That answers the first question: the cache answers on the same IP. Next, let's see what happens when it doesn't have the answer."
+- **Use a question to open the next step,** in italics: "*But what if the cache doesn't have the answer yet?*"
+- **Show a surprise when the lab found one,** and explain it right away. For example, the cache shows no hits for the first minute, and the reason is the first periodic sync.
+- **Put side trips in callouts,** so the main path stays clean.
+- **End by tying back** to what the reader set out to learn.
+
+What not to take: emojis in the text, jokes, exclamation marks, long sentences with many asides, and "I" (we write as DevOpsCube, not as one person).
+
+### Flow from start to end
+
+The reader must never lose the thread, from the first sentence to the last.
+
+- **Plan the thread before writing.** In the HTML comment at the top of `draft.md`, write the chain of questions the tip answers, in order. For example: "What problem? → What is NodeLocal DNSCache? → How does a lookup reach it? → What if the answer isn't cached? → How do I turn it on? → How do I know it works? → What can go wrong?" Each H2 answers one link of this chain, in this order, and every promise in the intro's first sentence is one link.
+- **Every section ends by handing over to the next,** and the next section's first sentence picks it up. Read each pair of section end and section start together: they must sound like one conversation.
+- **Inside a paragraph, every sentence links to the one before it.** Use a linking word (so, because, but, then, that's why, this means, as a result) or pick up the last sentence's subject. Short sentences are fine, but they must follow from each other.
+  - Wrong: "CoreDNS sits behind a Service named kube-dns. Every Pod sends its lookups to that Service's IP, its ClusterIP. In this example, that IP is 10.96.0.10."
+  - Right: "CoreDNS sits behind a Service named **`kube-dns`**. So every Pod sends its lookups to that Service's IP, which is **`10.96.0.10`** in this example. Because of this, the cache can take over by answering on the same IP."
+- **Never jump to a new subject without a bridge.** If the next idea is a new subject, add one sentence that says why we're going there.
 
 ### Simple English (always wins)
 
@@ -407,6 +472,10 @@ Each item points to a rule above. Check every item on the exact text you will se
 - [ ] Simple English: short sentences, clear "it", common words, no idioms, no filler words, no "I'll".
 - [ ] One running example and one story. Each paragraph connects to the one before it and leads to the next.
 - [ ] Read it as a beginner: no sentence over 25 words, no definition squeezed into a long sentence with "which is…", at most two new terms per paragraph, no invented nicknames, and every term explained before or right where it's used. The concept part says what the thing is and why it helps before how it's deployed.
+- [ ] The intro follows the editor's order: what you will learn, "Let's start with a real-world problem.", the story, the sentence that introduces the diagram, the diagram, the italic question, the transition.
+- [ ] The question chain in the top comment matches the sections, in order, and the closing ties back to the intro's promise.
+- [ ] Inside every paragraph, each sentence links to the one before it. Every diagram is introduced by a sentence before it.
+- [ ] One step per code block, with a sentence before it. No line over about 100 characters, except a URL.
 - [ ] The first sentence of every paragraph links to the paragraph before it. No callout sits in the middle of an explanation or between steps.
 - [ ] Each section answers one question. No side facts (cache times, protocol details, mode limits) in the intro or in the middle of an explanation. Options the tip doesn't cover are one sentence at the start of the "Using it" or hands-on section, or a 💡 callout.
 - [ ] Every line is a proper sentence. No arrow chains. Every list reads as connected sentences.
@@ -544,6 +613,12 @@ GENERIC_HEADINGS = [
 ]
 
 prose_words = 0
+first_para = None
+last_para = ""
+LINK_START = r"^(so|because|but|then|now|next|first|finally|also|however|instead|that's why|this means|as a result|after that|this|that|these|those|it|they|here|once|when|if|without|with that|in step)\b"
+LINK_ANY = r"\b(because|so that|which means|as a result|that's why|this means)\b"
+paras_in_section = 0
+prev_level_section_has_heading = False
 intro = True
 intro_terms = set()
 INTRO_TERMS = ["dnat", "snat", "conntrack", "iptables", "nftables", "ipvs", "notrack", "netfilter",
@@ -567,6 +642,21 @@ for kind, content, n in blocks:
                 fail(n, f"IP typed into a variable ({m.group(0).strip()}): set it with a command")
             for m in re.finditer(r"\b[a-z][a-z0-9-]*-(?=[a-z0-9]{5}\b)(?=[a-z0-9]*\d)(?=[a-z0-9]*[a-z])[a-z0-9]{5}\b", body):
                 warn(n, f"'{m.group(0)}' looks like a random Pod name from the lab: set it with a command")
+        if lang == "bash":
+            for ln in body.split("\n"):
+                if len(ln) > 100 and "http" not in ln:
+                    warn(n, f"a {len(ln)}-character line in a code block: split it over several lines with \\")
+            if "<<" not in body:
+                cmds, cont = 0, False
+                for ln in body.split("\n"):
+                    s_ = ln.strip()
+                    if not s_ or s_.startswith("#"):
+                        continue
+                    if not cont:
+                        cmds += 1
+                    cont = s_.endswith("\\")
+                if cmds > 3:
+                    warn(n, f"{cmds} commands in one code block: one step per block, with a sentence before each")
         if lang == "bash" and re.search(r"<[a-z][a-z0-9-]*>", body):
             warn(n, "a <placeholder> in a command: set the value with a command if one worked in the lab")
         if re.search(r"\blab-[a-z0-9]{4,}", body):
@@ -589,6 +679,8 @@ for kind, content, n in blocks:
             fail(n, "separate 'Production' section: put production points in the flow")
         if level == 2:
             section_dashes = 0
+            paras_in_section = 0
+            prev_level_section_has_heading = True
             if intro and len(intro_terms) > 2:
                 warn(n, f"the intro uses {len(intro_terms)} technical terms ({', '.join(sorted(intro_terms))}): describe the problem by what the user sees, and keep the mechanism for 'How it works'")
             intro = False
@@ -597,6 +689,10 @@ for kind, content, n in blocks:
 
     # ---- callouts ------------------------------------------------------
     if kind == "callout":
+        if "kg-callout-card-grey" in content and "diagram below" not in last_para.lower() and "diagram shows" not in last_para.lower():
+            warn(n, "introduce the diagram in the sentence before it: 'The diagram below shows how…'")
+        if "kg-callout-card-grey" in content and paras_in_section > 3 and prev_level_section_has_heading:
+            warn(n, f"this diagram comes after {paras_in_section} paragraphs of its section: put it within the first 2 or 3 paragraphs, then walk through its steps")
         if "kg-callout-card-blue" in content or "kg-callout-card-yellow" in content:
             callout_count += 1
         for link in re.findall(r'href="(https://draw\.devopsproject\.dev[^"]*)"', content):
@@ -658,6 +754,18 @@ for kind, content, n in blocks:
         fail(n, f"filler word: '{m.group(0)}'")
     if "→" in no_code or "->" in no_code:
         fail(n, "arrow chain in a sentence: tell the flow in sentences")
+    paras_in_section += 1
+    if first_para is None:
+        first_para = low
+        if "you will learn" not in low:
+            warn(n, "the intro should open with what the reader will learn: 'In this guide, you will learn …'")
+    last_para = para
+    if not is_list:
+        sents = [s for s in re.split(r"(?<=[.!?])\s+", plain(no_code).strip()) if len(s.split()) > 1]
+        if len(sents) >= 3:
+            linked = sum(1 for s in sents[1:] if re.match(LINK_START, s.strip().strip("*"), re.I) or re.search(LINK_ANY, s, re.I))
+            if linked == 0:
+                warn(n, "no sentence in this paragraph links to the one before it: add a linking word (so, because, but, then, this means…)")
     section_dashes += no_code.count("—")
     if section_dashes > 1:
         fail(n, "more than one em dash in this section")

@@ -6,11 +6,14 @@
       "WebSearch", "WebFetch",
       "Agent", "Task",
       "Read(./**)",
+      "Read(../project/**)",
+      "Write(./runs/**)",
       "Edit(./runs/**)",
       "Bash(curl -fsSL https://raw.githubusercontent.com/kubernetes/:*)",
       "Bash(sleep:*)", "Bash(/bin/sleep:*)",
       "Bash(python3 .claude/skills/skills-lab-writing/check_draft.py:*)",
-      "Bash(python3 .claude/skills/skills-lab-diagrams/check_plan.py:*)"
+      "Bash(python3 .claude/skills/skills-lab-diagrams/check_plan.py:*)",
+      "Bash(python3 .claude/skills/skills-lab-diagrams/check_export.py:*)"
     ],
     "deny": ["Bash(kubectl:*)", "Bash(helm:*)", "Bash(kind:*)", "Bash(aws:*)", "Bash(doctl:*)", "Bash(docker:*)", "Bash(security:*)",
              "Read(~/.kube/**)", "Read(~/.aws/**)", "Read(~/.skills-lab/**)", "Read(~/.config/doctl/**)"]

@@ -57,7 +57,8 @@ The diagrams are **detailed technical diagrams**. They show how the feature real
 A tip can mix types: for example, one Without vs With diagram followed by one request-flow diagram for the details.
 
 - **For a Without vs With diagram:** put both paths in **one** diagram, stacked: the old path in the top zone, the new path in the zone below. This shows the difference at a glance.
-- **Draw a shared component once,** outside the zones (for example, CoreDNS on the right), and point both paths at it. Never draw the same component twice.
+- **Draw a shared component once,** outside the zones, and point both paths at it. Never draw the same component twice.
+- **Put outside parts above or below the main zone, never beside it.** Parts that live outside the node or cluster (for example, CoreDNS Pods on other nodes, an upstream DNS server, a registry) go in a row under or over the main zone. Placing them beside the zone makes the diagram wide, leaves empty space next to them, and shrinks everything when the image is scaled to the page width. The plan check script fails when parts beside the main zone add more than 200 px of width.
 - **Show decision outcomes as result cards:** ✅ for the success outcome (for example, "Cache Found: Resolved Locally") and ❌ for the other outcome (for example, "Cache Not Found"). Use them instead of a diamond with small text.
 - **One idea per diagram.** About 10 to 25 parts at most per diagram.
 
@@ -168,16 +169,25 @@ A tip can mix types: for example, one Without vs With diagram followed by one re
 
 - **Labels under or beside an icon are separate text extras with their own width,** never the icon node's own `label`. An icon node is only as wide as the icon, so its label gets cut. In the plan, write the computed text width next to every label.
 - **The plan check script** does the width, frame, zone, font, edge and fill checks for you. In Claude Code, run `python3 .claude/skills/skills-lab-diagrams/check_plan.py runs/<slug>/diagram-plan.json`. In the desktop app, save the code in Appendix A as `check_plan.py` (once per chat), save the plan as `diagram-plan.json`, and run `python3 check_plan.py diagram-plan.json`. Boxes with two lines of text (a name and a sub-text such as "PREROUTING + OUTPUT, Port 53") need the width of the longer line.
-- **Width check for every label:** text width is about **0.6 × font size × number of characters**. For example, "NOTRACK Rule" (12 characters) at size 16 is about 115 px wide, so its node needs `w` of at least 135 px (20 px padding). An icon node narrower than its label cuts the label. Check this for every label in the plan before drawing, and give each text enough width so it's never cut off.
+- **Width check for every label:** in Playpen Sans, a small letter is about **0.53 × font size** wide, a capital **0.70 ×**, a digit **0.62 ×** and a space **0.35 ×**. A rough rule for mixed text is **0.6 × font size × number of characters**. For example, "NOTRACK Rule" (12 characters) at size 16 is about 115 px wide, so its node needs `w` of at least 135 px (20 px padding). An icon node narrower than its label cuts the label. Check this for every label in the plan before drawing, and give each text enough width so it's never cut off.
 - **No text is wider than its box, its zone or the frame.** Labels and notes on the right edge must end at least 20 px inside the frame. **Side labels** (text to the right or left of an icon) and short notes must end at least 20 px inside their zone's border; if not, shorten the text, move the icon, or widen the zone. A label that touches or crosses a zone border counts as cut off.
 - **Spacing:** content (the bounding box of all parts) fills at least **75%** of each frame's area, and no gap between two neighbouring parts is more than **80 px**.
 - **After export:** in Claude Code, run a short script on the `export_drawing` result to check the width, frame and spacing rules. In the desktop app, check the same things by reading the exported coordinates. Also check every label, sub-label and arrow word by eye: **no text is cut off.**
 - If a check fails, fix the layout and call `update_drawing` on the **same** canvas (never a new canvas).
 
+### Cut-off text after drawing
+
+The drawing tool sets the width of every text element itself, and for Playpen Sans it often gives text with many capitals a few pixels too little. The editor then cuts the last letter (for example, "CoreDNS Pod" shows as "CoreDNS Poc"). The plan check can't see this, because the plan's widths are right.
+
+- **After every `create_drawing` or `update_drawing`, run the export check script** on the `export_drawing` result. In Claude Code, a large export is saved to a file automatically; run `python3 .claude/skills/skills-lab-diagrams/check_export.py <that file>`. In the desktop app, save the code in Appendix B as `check_export.py` and run it on the saved export.
+- For each cut-off label, first try a fix in the plan: a shorter label, or fewer capitals where the official name allows it (for example, "Sends To CoreDNS" → "Sends To The DNS Pod"). Official names like "CoreDNS Pod" stay as they are.
+- **List every label that is still cut** under "Cut labels" in the Step 10 reply. The editor fixes each one in seconds: double-clicking the text in the editor makes it measure the text again.
+
 ## 7. Diagram checklist (after `export_drawing`)
 
 - [ ] One canvas for this draft in "Skills.DevopsCube (Tips)" (no "v2" or "v3"), with **all** diagrams of this tip in it, side by side or one under another, nothing overlapping, each with its frame name.
 - [ ] Detailed, not an overview: the real objects in the path (rules, tables, interfaces, Services, config files), technical labels (IPs, ports, protocols), control path dashed and data path solid, and no controller drawn in the packet path. Every detail is verified.
+- [ ] Outside parts (other nodes, upstream services) sit above or below the main zone, not beside it, and there's no empty column on the right.
 - [ ] Each diagram uses the type that fits what it shows (Without vs With only when a feature replaces or improves a default path). Shared components drawn once. Outcomes shown with ✅ / ❌ cards.
 - [ ] Each diagram in its own frame of 16:9 or 4:5, the right one for its shape, content fitted inside. No long strip, readable on a phone. No title in the image.
 - [ ] Only Playpen Sans, only sizes 36/28/20/16. Sharp corners. All lines and arrows the same thin width.
@@ -191,7 +201,7 @@ A tip can mix types: for example, one Without vs With diagram followed by one re
 - [ ] Numbered flow with a clear start and end. Every component has at least one arrow.
 - [ ] Arrows end 8 to 10 px before boxes and icons, and are aligned centre to centre. Every arrow label sits next to its own arrow, with equal space around it.
 - [ ] No step badge, label or name on top of a line or border.
-- [ ] The width check passed, and no text is cut off at a box, zone or frame edge.
+- [ ] The width check passed, and no text is cut off at a box, zone or frame edge. The export check script ran after the last drawing call, and any label it still reports is listed under "Cut labels".
 - [ ] The spacing check passed: content fills at least 75% of each frame, no gap over 80 px, no large empty areas.
 - [ ] Compared with the reference diagrams: at least as tight, as clear and as easy to follow.
 - [ ] Every fact matches the tip and the official docs (field names, arrow directions, order).
@@ -236,15 +246,17 @@ def text_width(text, size):
     def line_width(line):
         w = 0.0
         for ch in line:
-            if ch.isupper() or ch.isdigit():
-                w += 0.72
+            if ch.isupper():
+                w += 0.70
+            elif ch.isdigit():
+                w += 0.615
             elif ch.islower():
-                w += 0.58
+                w += 0.533
             elif ch == " ":
-                w += 0.32
+                w += 0.35
             else:
-                w += 0.45
-        return w * size
+                w += 0.39
+        return w * size * 1.05  # 5% safety margin
     return max((line_width(l) for l in str(text).split("\n")), default=0)
 
 
@@ -433,11 +445,101 @@ for f in frames:
     fill = (bx1 - bx0) * (by1 - by0) / (f["w"] * f["h"])
     if fill < 0.75:
         fail(f"frame '{f['name']}': content fills {fill:.0%} of the frame (at least 75%): tighten the layout or shrink the frame")
+    zones_in = [z for z in plan.get("zones", []) if z.get("at") and f["x"] <= z["at"]["x"] <= f["x"] + f["w"] and f["y"] <= z["at"]["y"] <= f["y"] + f["h"]]
+    if zones_in:
+        widest = max(z["at"].get("w", 0) for z in zones_in)
+        if (bx1 - bx0) > widest + 200:
+            fail(f"frame '{f['name']}': parts beside the main zone make the diagram {bx1 - bx0 - widest:.0f} px wider than the zone: move outside parts (for example CoreDNS Pods, upstream DNS) above or below the zone")
     if bx1 > f["x"] + f["w"] or by1 > f["y"] + f["h"] or bx0 < f["x"] or by0 < f["y"]:
         fail(f"frame '{f['name']}': something sticks out of the frame")
 
 for line in fails + warns:
     print(line)
 print(f"RESULT: {len(fails)} FAIL, {len(warns)} WARN")
+sys.exit(1 if fails else 0)
+````
+
+## Appendix B: check_export.py
+
+Save this code exactly as it is.
+
+````python
+#!/usr/bin/env python3
+"""Skills Content Lab: finds cut-off text in a drawn canvas.
+
+Usage: python3 check_export.py export.json
+
+export.json is the output of export_drawing (in Claude Code, a large
+export is saved to a file automatically; pass that file). The drawing
+tool sets each text element's width itself. When that width is smaller
+than the real width of the text in Playpen Sans, the editor cuts off the
+last letters (for example "CoreDNS Pod" shows as "CoreDNS Poc").
+
+Prints one FAIL line per cut-off text, then a RESULT line.
+Exit code 1 if anything FAILs.
+"""
+import json
+import sys
+
+# Measured widths of Playpen Sans glyphs, as a share of the font size.
+WIDTH = {"lower": 0.533, "upper": 0.70, "digit": 0.615, "space": 0.35, "other": 0.39}
+
+
+def real_width(text, size):
+    best = 0.0
+    for line in str(text).split("\n"):
+        w = 0.0
+        for ch in line:
+            if ch.isupper():
+                w += WIDTH["upper"]
+            elif ch.islower():
+                w += WIDTH["lower"]
+            elif ch.isdigit():
+                w += WIDTH["digit"]
+            elif ch == " ":
+                w += WIDTH["space"]
+            else:
+                w += WIDTH["other"]
+        best = max(best, w * size)
+    return best
+
+
+def find_scene(obj):
+    if isinstance(obj, dict):
+        if isinstance(obj.get("elements"), list):
+            return obj
+        for v in obj.values():
+            found = find_scene(v)
+            if found:
+                return found
+    elif isinstance(obj, list):
+        for v in obj:
+            found = find_scene(v)
+            if found:
+                return found
+    elif isinstance(obj, str) and obj.lstrip().startswith("{"):
+        try:
+            return find_scene(json.loads(obj))
+        except ValueError:
+            return None
+    return None
+
+
+scene = find_scene(json.load(open(sys.argv[1], encoding="utf-8")))
+if not scene:
+    print("FAIL could not find the elements in this file")
+    sys.exit(1)
+
+fails = []
+for el in scene["elements"]:
+    if el.get("type") != "text" or el.get("isDeleted"):
+        continue
+    need = real_width(el.get("text", ""), el.get("fontSize", 20))
+    if need > el.get("width", 0) + 2:
+        fails.append(f"FAIL \"{el['text'][:40]}\" is cut off: it needs about {need:.0f} px but the editor gives it {el['width']:.0f} px")
+
+for line in fails:
+    print(line)
+print(f"RESULT: {len(fails)} FAIL")
 sys.exit(1 if fails else 0)
 ````

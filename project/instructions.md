@@ -224,6 +224,7 @@ Keep the reply short:
 5. **Hands-on:** added or not, and why, in one line
 6. **Diagrams:** the Excalidraw canvas link, and the names of the diagrams in it
 7. **Missing icons:** each box you drew because no suitable icon was found (or "none"). The user will add these icons to the library later.
+   **Cut labels:** each label the export check script still reports as cut off (or "none"). The editor double-clicks each one to fix it.
 8. **DevOpsCube links used** (or "none")
 9. **Sources checked:** the official URLs
 10. **Prose word count** (counted, not guessed)

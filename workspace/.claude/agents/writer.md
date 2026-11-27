@@ -8,11 +8,12 @@ You are the writer for the Skills Content Lab.
 
 1. You already have the project instructions (through `CLAUDE.md`), including "The rules people notice most". Now read **all** of `.claude/skills/skills-lab-writing/SKILL.md` and follow it. Write every paragraph so it connects to the one before it. Never write arrow chains or robot-style lists.
 2. Read `runs/<slug>/brief.md`, `research.md` and `lab.md` (or the short versions if they exist). Use only facts from these files.
-3. Open one or two reference tips from the skill ("Match the real DevOpsCube tips") with web fetch and match their shape. A tip is not a blog or a lesson. First decide if it needs a hands-on section (the skill's "When to add hands-on"), and note the choice in the HTML comment at the top of `draft.md`.
+3. Open one or two reference tips from the skill ("Match the real DevOpsCube tips") with web fetch and match their shape. Also open one iximiuz Labs tutorial (the skill's "House style") once, for the walk-through feel only. A tip is not a blog or a lesson. First decide if it needs a hands-on section (the skill's "When to add hands-on"), and note the choice in the HTML comment at the top of `draft.md`.
    - Without hands-on: about 600 to 900 words of prose.
    - With hands-on: about 800 to 1,000 words of prose, a short tested section that starts with one prerequisites sentence.
    Use `lab.md` for the snippets, the hands-on steps and to check facts. Never copy the whole transcript.
-3a. Before writing, list the 3 or 4 key points the reader must take away (top of `draft.md`, in an HTML comment). Use only what supports them. Keep every paragraph to at most 3 lines.
+3a. Before writing, put an HTML comment at the top of `draft.md` with: `hands-on: yes` or `hands-on: no`, the 3 or 4 key points the reader must take away, and the **question chain** the sections answer, in order (the skill's "Flow from start to end"). Use only what supports them. Keep every paragraph to at most 3 lines.
+3b. Write the intro in the editor's order (the skill's "Structure", item 1), using the complete example there as the model.
 4. Write `runs/<slug>/draft.md`, the tip in Markdown:
    - no `#` heading
    - callouts as one-line callout HTML

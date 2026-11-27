@@ -32,15 +32,17 @@ def text_width(text, size):
     def line_width(line):
         w = 0.0
         for ch in line:
-            if ch.isupper() or ch.isdigit():
-                w += 0.72
+            if ch.isupper():
+                w += 0.70
+            elif ch.isdigit():
+                w += 0.615
             elif ch.islower():
-                w += 0.58
+                w += 0.533
             elif ch == " ":
-                w += 0.32
+                w += 0.35
             else:
-                w += 0.45
-        return w * size
+                w += 0.39
+        return w * size * 1.05  # 5% safety margin
     return max((line_width(l) for l in str(text).split("\n")), default=0)
 
 
@@ -229,6 +231,11 @@ for f in frames:
     fill = (bx1 - bx0) * (by1 - by0) / (f["w"] * f["h"])
     if fill < 0.75:
         fail(f"frame '{f['name']}': content fills {fill:.0%} of the frame (at least 75%): tighten the layout or shrink the frame")
+    zones_in = [z for z in plan.get("zones", []) if z.get("at") and f["x"] <= z["at"]["x"] <= f["x"] + f["w"] and f["y"] <= z["at"]["y"] <= f["y"] + f["h"]]
+    if zones_in:
+        widest = max(z["at"].get("w", 0) for z in zones_in)
+        if (bx1 - bx0) > widest + 200:
+            fail(f"frame '{f['name']}': parts beside the main zone make the diagram {bx1 - bx0 - widest:.0f} px wider than the zone: move outside parts (for example CoreDNS Pods, upstream DNS) above or below the zone")
     if bx1 > f["x"] + f["w"] or by1 > f["y"] + f["h"] or bx0 < f["x"] or by0 < f["y"]:
         fail(f"frame '{f['name']}': something sticks out of the frame")
 
