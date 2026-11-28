@@ -1,212 +1,156 @@
 <!--
+MODEL TIP (style example only). Topic: Pod topology spread constraints.
+Copy the way it is written, never its sentences, names or numbers. The outputs here
+show the shape of a real run; a real tip uses only its own lab output.
 hands-on: yes
-key points:
-1. Every DNS lookup normally goes through kube-proxy's rules to a CoreDNS Pod, often on another node, and busy nodes drop some of these lookups.
-2. NodeLocal DNSCache is a DNS cache on every node that answers on the same kube-dns IP, so Pods need no change.
-3. NOTRACK rules let lookups skip conntrack and DNAT, so they stay on the node; misses go to CoreDNS over TCP.
-4. One manifest turns it on, and the cache hit counters prove it works.
-question chain:
-What goes wrong with DNS on a busy node? → What is NodeLocal DNSCache? → How does a lookup reach the cache? → What if the cache has no answer? → How do I turn it on? → How do I know it works? → What can go wrong?
+Key points:
+1. By default, the scheduler only prefers to spread Pods, so replicas can pile up in one zone.
+2. A topology spread constraint tells the scheduler how uneven the Pods may be across zones.
+3. The scheduler counts matching Pods per zone and rejects zones that would break maxSkew.
+4. One field in the Deployment turns it on, and kubectl shows where each Pod landed.
+Question chain: What goes wrong? → What is a topology spread constraint? → How does the scheduler use it? → What if no zone fits? → How do I add one? → How do I know it worked?
 -->
 
-In this guide, you will learn what NodeLocal DNSCache is, how it works, and how to set it up and test it.
+In this guide, you will learn what topology spread constraints are, how the scheduler uses them, and how to add one to a Deployment.
 
 Let's start with a real-world problem.
 
-Imagine a **`checkout-api`** app that calls a **`payments`** Service on every request. Before each call, the app needs the IP of **`payments`**. So it asks the cluster's DNS server, CoreDNS.
+Imagine a **`payments-api`** Deployment with four replicas. It runs on worker nodes in two zones. A zone is a separate data centre in a cloud region, with its own power and network.
 
-On a quiet cluster, nobody notices. But the CoreDNS Pods may run on another node, so every lookup crosses the network.
+You expect two replicas in each zone. After a busy week of deploys, though, three of the four replicas sit in **`zone-a`**.
 
-Picture a busy node during a sale. A few lookups get dropped on the way, so the app waits and retries.
+The diagram below shows how the replicas ended up there, and what happens when **`zone-a`** goes down.
 
-As a result, one lookup can take [up to 30 seconds](https://kubernetes.io/docs/tasks/administer-cluster/nodelocaldns/#:~:text=up%20to%2030s), and the checkout hangs.
+<div class="kg-card kg-callout-card kg-callout-card-grey"><div class="kg-callout-emoji">🖼️</div><div class="kg-callout-text"><strong>Diagram 1 of 2:</strong> The problem. <a href="{{CANVAS_LINK}}">Open the Excalidraw canvas</a> and export frame "1. The Problem: Replicas Pile Up". Replace this box with the image before publishing.</div></div>
 
-The diagram below shows this lookup crossing to a CoreDNS Pod on another node.
+It starts when the Deployment asks for four Pods. Then the scheduler picks a node for each one. The scheduler is the part of Kubernetes that decides where each Pod runs.
 
-<div class="kg-card kg-callout-card kg-callout-card-grey"><div class="kg-callout-emoji">🖼️</div><div class="kg-callout-text"><strong>Diagram 1 of 3:</strong> The problem. <a href="{{CANVAS_LINK}}">Open the Excalidraw canvas</a> and export frame "1. The Problem". Replace this box with the image before publishing.</div></div>
+By default, it only prefers to spread Pods. So other factors such as free space can win, and three Pods land on the roomy nodes in **`zone-a`**.
 
-*So what if each node could answer these lookups by itself?*
+Everything looks fine until **`zone-a`** fails. One Pod is left to take every payment, and checkouts start to time out.
 
-That's what NodeLocal DNSCache does. Let's see what it is.
+*So how do we tell the scheduler that an even spread is a must, not a wish?*
 
-## What Is NodeLocal DNSCache
+Let's look at the rule that does this, and how to add it.
 
-NodeLocal DNSCache is a Kubernetes add-on that runs a small DNS cache on every node. A DNS cache is a store of recent answers. When a Pod asks for a name it asked before, the cache answers right away.
+## What Are Topology Spread Constraints
 
-Think of it like a notepad by the phone. You write a number down once, and then you read it from there.
+A topology spread constraint is a rule that tells the scheduler how evenly to spread matching Pods across zones or nodes. It lives in the Pod spec, under **`topologySpreadConstraints`**.
 
-For **`checkout-api`**, this means the second lookup for **`payments`** never leaves the node. It helps most on busy clusters with many lookups, or when apps see random DNS timeouts.
+Think of a school trip with two buses. If the teacher splits the class evenly, a broken bus stops only half the class.
 
-Behind the scenes, the add-on is a [DaemonSet](https://devopscube.com/kubernetes-daemonset/) named **`node-local-dns`**. A DaemonSet runs one copy of a Pod on every node, so each node gets its own cache Pod.
+For **`payments-api`**, this means one zone failure takes at most half the replicas. The rule helps most for any Service with several replicas that must survive a [zone or node failure](https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/#motivation).
 
-Best of all, your Pods need no change. *But how does a Pod reach the cache when it still asks the same DNS server?*
+This rule has three main fields. First, **`topologyKey`** names the node label that groups nodes, such as **`topology.kubernetes.io/zone`**. Each group of nodes with the same label value is called a domain.
 
-## How a Lookup Reaches the Cache
+Next, **`labelSelector`** picks the Pods to count. **`maxSkew`** is the largest gap allowed between the busiest domain and the emptiest one.
 
-CoreDNS sits behind a Service named **`kube-dns`**, so every Pod sends its lookups to that Service's IP, **`10.96.0.10`** here.
+*But how does the scheduler use these numbers when a new Pod arrives?*
 
-The diagram below follows one lookup when the cache already has the answer.
+## How the Scheduler Counts Each Zone
 
-<div class="kg-card kg-callout-card kg-callout-card-grey"><div class="kg-callout-emoji">🖼️</div><div class="kg-callout-text"><strong>Diagram 2 of 3:</strong> Cache hit. <a href="{{CANVAS_LINK}}">Open the Excalidraw canvas</a> and export frame "2. Cache Hit". Replace this box with the image before publishing.</div></div>
+With the rule in place, the diagram below follows the fourth **`payments-api`** Pod as the scheduler places it.
 
-In step 1, **`checkout-api`** sends its lookup to **`10.96.0.10`** on port 53. Normally, the node's packet rules take over here. These rules are called iptables, and [kube-proxy](https://devopscube.com/kubernetes-architecture-explained/) writes them.
+<div class="kg-card kg-callout-card kg-callout-card-grey"><div class="kg-callout-emoji">🖼️</div><div class="kg-callout-text"><strong>Diagram 2 of 2:</strong> How the scheduler places a Pod. <a href="{{CANVAS_LINK}}">Open the Excalidraw canvas</a> and export frame "2. How the Scheduler Checks maxSkew". Replace this box with the image before publishing.</div></div>
 
-One rule changes the destination from the Service IP to a CoreDNS Pod IP. This change is called DNAT. To remember it, the kernel writes it in a list called conntrack.
+The new Pod first waits with no node. The scheduler picks it up and reads its constraint: spread by zone, with a **`maxSkew`** of **`1`**.
 
-On a busy node, that list is where lookups get dropped.
+From there, the scheduler counts the Pods that match **`app: payments-api`** in each zone. **`zone-a`** has two, and **`zone-b`** has one.
 
-This is where the cache steps in. In step 2, a rule from the **`node-local-dns`** Pod marks the lookup as NOTRACK. The kernel checks this rule first, so it skips conntrack for the packet.
+Next, it tries the new Pod in each zone. In **`zone-a`**, the count would be three against one. That gap of two is the skew, and it's bigger than one.
 
-Because the packet isn't tracked, the DNAT rule never runs in step 3. The destination stays **`10.96.0.10`**, and the packet doesn't leave the node.
+In **`zone-b`**, the count would be two against two, with a skew of zero. That's why the scheduler [places the Pod](https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/#example-one-topologyspreadconstraint) to a node in **`zone-b`**.
 
-Then, in step 4, the kernel hands the packet to the cache. This works because the cache Pod has added **`10.96.0.10`** to a network interface named **`nodelocaldns`**. To the kernel, the lookup is now addressed to this node.
+There's a catch, though. *What if every zone would break the rule?*
 
-Finally, in steps 5 and 6, the cache finds **`payments`** and sends the answer back, all on the same node.
+That's what **`whenUnsatisfiable`** decides. If it's **`DoNotSchedule`**, the default, the Pod stays Pending. Pending is the state of a Pod that has no node yet.
 
-*But what if the cache doesn't have the answer yet?*
+If it's **`ScheduleAnyway`**, the Pod still gets a node, and the scheduler only prefers the zone with the smallest skew. That's the soft rule the scheduler [uses by default](https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/#internal-default-constraints), and it's why the replicas piled up.
 
-## When the Cache Has No Answer
+Now let's give **`payments-api`** the strict rule.
 
-This happens on the first lookup for a name, or when a saved answer expires. So the cache must ask CoreDNS itself, as the diagram below shows.
+## Spreading payments-api Across Two Zones
 
-<div class="kg-card kg-callout-card kg-callout-card-grey"><div class="kg-callout-emoji">🖼️</div><div class="kg-callout-text"><strong>Diagram 3 of 3:</strong> Cache miss. <a href="{{CANVAS_LINK}}">Open the Excalidraw canvas</a> and export frame "3. Cache Miss". Replace this box with the image before publishing.</div></div>
+You need a cluster with worker nodes in at least two zones. Also, each node needs the **`topology.kubernetes.io/zone`** label, which managed clusters such as EKS set for you.
 
-There's a catch, though. The cache can't use **`10.96.0.10`** to reach CoreDNS, because that IP now points to the cache. For this reason, the setup adds a second Service, **`kube-dns-upstream`**, with its own IP.
+First, let's check which zone each node is in. The **`-L`** flag adds the label as a column.
 
-In steps 1 and 2, the lookup reaches the cache, and the cache finds nothing. Then, in step 3, it sends the lookup to **`kube-dns-upstream`** over TCP instead of UDP.
+```bash
+kubectl get nodes -L topology.kubernetes.io/zone
+```
 
-TCP matters here. UDP never confirms delivery, so a dropped packet means a long wait, but [TCP resends lost packets](https://kubernetes.io/docs/tasks/administer-cluster/nodelocaldns/#motivation).
+The output lists two workers in each zone.
 
-In steps 4 and 5, kube-proxy's usual rules send the query to a CoreDNS Pod, and the answer comes back. The cache keeps it for up to 30 seconds, so the next lookups become cache hits.
+```text
+NAME             STATUS   ROLES    AGE   VERSION   ZONE
+worker-a1        Ready    <none>   20m   v1.34.1   zone-a
+worker-a2        Ready    <none>   20m   v1.34.1   zone-a
+worker-b1        Ready    <none>   20m   v1.34.1   zone-b
+worker-b2        Ready    <none>   20m   v1.34.1   zone-b
+```
 
-Now that you know how a lookup flows, let's turn the cache on.
-
-## Enabling NodeLocal DNSCache
-
-To follow along, you need a Kubernetes cluster with [at least two worker nodes](https://kubernetes.io/docs/tasks/administer-cluster/nodelocaldns/#before-you-begin) and kube-proxy in iptables mode. IPVS mode also works, but it needs a [kubelet change](https://kubernetes.io/docs/tasks/administer-cluster/nodelocaldns/#configuration), so we use iptables mode here.
-
-First, let's create the example. The **`payments`** Service needs no Pods, because a lookup only needs the Service.
+Next, we create a **`payments`** namespace and **`payments-api`**, with the constraint in its Pod spec.
 
 ```bash
 kubectl apply -f - <<EOF
 apiVersion: v1
 kind: Namespace
 metadata:
-  name: checkout
----
-apiVersion: v1
-kind: Service
-metadata:
   name: payments
-  namespace: checkout
-spec:
-  selector:
-    app: payments
-  ports:
-  - port: 80
-    targetPort: 8080
 ---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: checkout-api
-  namespace: checkout
+  name: payments-api
+  namespace: payments
 spec:
-  replicas: 1
+  replicas: 4
   selector:
     matchLabels:
-      app: checkout-api
+      app: payments-api
   template:
     metadata:
       labels:
-        app: checkout-api
+        app: payments-api
     spec:
+      topologySpreadConstraints:
+      - maxSkew: 1
+        topologyKey: topology.kubernetes.io/zone
+        whenUnsatisfiable: DoNotSchedule
+        labelSelector:
+          matchLabels:
+            app: payments-api
       containers:
-      - name: client
-        image: busybox:1.37
-        command:
-        - sh
-        - -c
-        - while true; do nslookup payments.checkout.svc.cluster.local; sleep 1; done
+      - name: payments-api
+        image: nginx:1.27
 EOF
 ```
 
-The **`checkout-api`** Deployment looks up **`payments`** every second. Next, we save the **`kube-dns`** IP in a variable, because the cache must answer on it.
+The **`labelSelector`** matches the Pod's own label, so the scheduler counts only **`payments-api`** Pods.
+
+To see where the Pods landed, we print each Pod with its node.
 
 ```bash
-coredns=$(kubectl get svc kube-dns -n kube-system -o jsonpath='{.spec.clusterIP}')
+kubectl get pods -n payments \
+  -o custom-columns=POD:.metadata.name,NODE:.spec.nodeName
 ```
 
-After that, download the official manifest, pinned to a fixed version.
-
-```bash
-curl -fsSL -o nodelocaldns.yaml \
-  https://raw.githubusercontent.com/kubernetes/kubernetes/545f9e7e2af324b2bcb5b2932d9f884845b73f90/cluster/addons/dns/nodelocaldns/nodelocaldns.yaml
-```
-
-This **`sed`** command fills in three placeholders, including the extra IP, **`169.254.20.10`**. It's a link-local IP, so it only works inside one node.
-
-```bash
-sed -i \
-  -e "s/__PILLAR__LOCAL__DNS__/169.254.20.10/g" \
-  -e "s/__PILLAR__DNS__DOMAIN__/cluster.local/g" \
-  -e "s/__PILLAR__DNS__SERVER__/$coredns/g" \
-  nodelocaldns.yaml
-```
-
-The cache Pods fill in the other placeholders when they start, so we can apply the manifest right away.
-
-```bash
-kubectl apply -f nodelocaldns.yaml
-```
-
-The cache is running now. *Does **`checkout-api`** use it, though?*
-
-## Checking That Pods Use the Cache
-
-First, let's confirm that the Pod still asks the same DNS server.
-
-```bash
-kubectl exec -n checkout deploy/checkout-api -- cat /etc/resolv.conf
-```
-
-The output below is trimmed to the DNS server line.
+Two Pods run on **`zone-a`** nodes, and two run on **`zone-b`** nodes.
 
 ```text
-nameserver 10.96.0.10
+POD                             NODE
+payments-api-7c9d8f6b5d-4kxqz   worker-a1
+payments-api-7c9d8f6b5d-9lmtw   worker-b1
+payments-api-7c9d8f6b5d-h2rpd   worker-a2
+payments-api-7c9d8f6b5d-x8vns   worker-b2
 ```
 
-Notice that the server is still **`10.96.0.10`**, so nothing changed inside the Pod.
+This is the even split we wanted. If **`zone-a`** fails now, two replicas keep taking payments.
 
-Next, let's read the cache's own counters. Wait about a minute after the install first, because the cache adds its rules on its [first sync](https://github.com/kubernetes-sigs/node-local-dns/blob/41fa6b9242f7cc32d12bb476a24cbf3d1/cmd/node-cache/app/cache_app.go#L246-L270), not at start.
+<div class="kg-card kg-callout-card kg-callout-card-yellow"><div class="kg-callout-emoji">⚠️</div><div class="kg-callout-text"><strong>Scaling down:</strong> The scheduler checks the rule only when it places a Pod. Removing Pods can leave the zones <a href="https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/#known-limitations">uneven again</a>, so a tool such as the Descheduler is needed to rebalance them.</div></div>
 
-These two commands find the cache Pod that runs on the same node as **`checkout-api`**.
+So the next time a zone goes down, **`payments-api`** keeps half its replicas and checkouts keep working. One field in the Pod spec turns the scheduler's wish into a rule, and **`kubectl`** shows the split.
 
-```bash
-NODE=$(kubectl get pods -n checkout -l app=checkout-api \
-  -o jsonpath='{.items[0].spec.nodeName}')
-POD=$(kubectl get pods -n kube-system -l k8s-app=node-local-dns \
-  --field-selector spec.nodeName=$NODE \
-  -o jsonpath='{.items[0].metadata.name}')
-```
-
-With that name, we read the Pod's metrics on port 9253 through the API server.
-
-```bash
-kubectl get --raw "/api/v1/namespaces/kube-system/pods/$POD:9253/proxy/metrics" \
-  | grep -E '^coredns_cache_(hits|requests)_total'
-```
-
-The output below is trimmed to the lookups for cluster names.
-
-```text
-coredns_cache_hits_total{server="dns://10.96.0.10:53",type="denial",view="",zones="cluster.local."} 8
-coredns_cache_hits_total{server="dns://10.96.0.10:53",type="success",view="",zones="cluster.local."} 10
-coredns_cache_requests_total{server="dns://10.96.0.10:53",view="",zones="cluster.local."} 22
-```
-
-The **`server`** label shows **`10.96.0.10`**. This means the cache answered lookups sent to the **`kube-dns`** IP, and 18 of the 22 lookups were cache hits.
-
-<div class="kg-card kg-callout-card kg-callout-card-yellow"><div class="kg-callout-emoji">⚠️</div><div class="kg-callout-text"><strong>Memory:</strong> The manifest sets no memory limit. If the cache is killed for using too much memory, its rules <a href="https://kubernetes.io/docs/tasks/administer-cluster/nodelocaldns/#setting-memory-limits">stay behind</a>, and DNS on that node fails until it restarts. So measure its peak use, then set a limit above it.</div></div>
-
-In simple terms, NodeLocal DNSCache gives every node its own DNS cache on the IP your Pods already use. Your apps stop waiting on lookups that cross the network.
+<!-- DIAGRAMS -->
+1. The Problem: Replicas Pile Up (landscape). Steps: 1 Deployment asks for 4 Pods; 2 kube-scheduler scores nodes; 3 three Pods land in zone-a (roomy nodes), one in zone-b; 4 zone-a fails, one Pod left; result card ❌ Checkouts Time Out.
+2. How the Scheduler Checks maxSkew (landscape). Steps: 1 Pending Pod; 2 scheduler reads the constraint (zone, maxSkew 1); 3 counts matching Pods per zone (zone-a 2, zone-b 1); 4 tests each zone (zone-a skew 2 ❌, zone-b skew 0 ✅); 5 binds the Pod to a node in zone-b.

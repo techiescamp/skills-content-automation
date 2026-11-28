@@ -39,7 +39,11 @@ The diagrams are **detailed technical diagrams**. They show how the feature real
 4. Remove the `"frames"` key, then draw them all in **one** `create_drawing` call.
 5. Check the result with `export_drawing` and the checklist in section 7.
 6. **Fix mistakes on the same canvas.** If something is wrong, or the Step 9 review sends diagram issues, fix the plan file, run the plan check script again until it shows no FAIL, then call `update_drawing` with the **same canvas id** and the full corrected description of **all** the diagrams of this tip. The canvas keeps its link, so the draft link stays the same, and the old version stays in the canvas history.
-7. **At most 3 fix rounds.** If it still fails after 3 `update_drawing` calls, keep the best version and list the remaining problems in the reply.
+7. **Fix rounds have limits, so the run doesn't wait on the diagrams.**
+   - **Wrong content** (a wrong step, a missing part, a wrong label, arrows in the wrong direction or crossing): at most **2** `update_drawing` rounds.
+   - **Looks only** (spacing, alignment, a label a few pixels off): at most **1** round, and only if you can fix every looks issue in that one round.
+   - **Never use a round for a known tool limit** (section 6, "Known tool limits"). When only tool limits are left, stop and list them in `diagrams.md`.
+   - If problems are still left after these rounds, keep the best version and list them in the reply. The Step 9 review fix rounds follow the same limits.
 
 ## 3. Diagram types
 
@@ -61,6 +65,9 @@ A tip can mix types: for example, one Without vs With diagram followed by one re
 - **Put outside parts above or below the main zone, never beside it.** Parts that live outside the node or cluster (for example, CoreDNS Pods on other nodes, an upstream DNS server, a registry) go in a row under or over the main zone. Placing them beside the zone makes the diagram wide, leaves empty space next to them, and shrinks everything when the image is scaled to the page width. The plan check script fails when parts beside the main zone add more than 200 px of width.
 - **No fake placeholders in labels** like "10.244.y.y". Use a real value from the lab, or plain words ("Pod IP").
 - **Show decision outcomes as result cards:** ✅ for the success outcome (for example, "Cache Found: Resolved Locally") and ❌ for the other outcome (for example, "Cache Not Found"). Use them instead of a diamond with small text.
+- **A result card is a branch point, not a stop on the way back.** Arrows leave it towards what happens next. An answer that comes back is drawn to the part that really receives it (for example, a cache answer goes into the "Answer Cache" box, not into the "❌ Cache Not Found" card).
+- **Each arrow has its own line.** A request and its answer never share one line with two labels on it. Draw them as two parallel arrows 20 px apart, each with its own step number and words, so the reader can see which way each one goes.
+- **An answer arrow starts at the part that sends the answer** (for example, the CoreDNS Pod), not at a rule table it passed on the way.
 - **One idea per diagram.** About 10 to 25 parts at most per diagram (a part is a node: an icon, a box or a result card). The plan check script fails above 25.
   - **If a flow needs more, split it into two diagrams** in the same canvas, for example "cache hit path" and "cache miss path". Two clear diagrams are better than one crowded one.
   - **Keep "who sets this up" arrows light.** If more than 3 dashed control-path arrows are needed (for example, a Pod that creates an interface, writes raw rules and writes filter rules), group them into one arrow to the group of rules ("Writes The iptables Rules"), or move them to their own small diagram.
@@ -170,6 +177,16 @@ A tip can mix types: for example, one Without vs With diagram followed by one re
 - Text colour on an extra is set with `stroke`.
 - For a small note, use an empty rectangle node with a small text extra inside it. A `note` extra ignores `size: small`.
 
+### Known tool limits (don't spend a round on these)
+
+The drawing tool does a few things we can't change from the plan. Fix rounds can't remove them, so never call `update_drawing` only for these:
+
+- **Text with many capitals gets a few pixels too little width,** so the editor cuts the last letter (for example "KUBE-SERVICES" shows as "KUBE-SERVICE!"). Official names stay as they are. The export check script reports these as WARN. List them under "Cut labels"; the editor fixes each one with a double-click.
+- **Arrow ends snap to a 20 px grid,** so an arrow may end a few pixels off the 8 to 10 px gap. Plan arrows on multiples of 20 px where you can, and accept small differences after that.
+- **Edge labels crash the tool** (see "Tool quirks"), so arrow words are always text extras.
+
+If you are fixing other issues in a round anyway, you may also try a shorter label for a cut one in the same round.
+
 ### Measuring (before drawing and after export)
 
 - **Labels under or beside an icon are separate text extras with their own width,** never the icon node's own `label`. An icon node is only as wide as the icon, so its label gets cut. In the plan, write the computed text width next to every label.
@@ -177,15 +194,16 @@ A tip can mix types: for example, one Without vs With diagram followed by one re
 - **Width check for every label:** in Playpen Sans, a small letter is about **0.53 × font size** wide, a capital **0.70 ×**, a digit **0.62 ×** and a space **0.35 ×**. A rough rule for mixed text is **0.6 × font size × number of characters**. For example, "NOTRACK Rule" (12 characters) at size 16 is about 115 px wide, so its node needs `w` of at least 135 px (20 px padding). An icon node narrower than its label cuts the label. Check this for every label in the plan before drawing, and give each text enough width so it's never cut off.
 - **No text is wider than its box, its zone or the frame.** Labels and notes on the right edge must end at least 20 px inside the frame. **Side labels** (text to the right or left of an icon) and short notes must end at least 20 px inside their zone's border; if not, shorten the text, move the icon, or widen the zone. A label that touches or crosses a zone border counts as cut off.
 - **Spacing:** content (the bounding box of all parts) fills at least **75%** of each frame's area, and no gap between two neighbouring parts is more than **80 px**.
-- **After export:** in Claude Code, run a short script on the `export_drawing` result to check the width, frame and spacing rules. In the desktop app, check the same things by reading the exported coordinates. Also check every label, sub-label and arrow word by eye: **no text is cut off.**
-- If a check fails, fix the layout and call `update_drawing` on the **same** canvas (never a new canvas).
+- **After export:** in Claude Code, run a short script on the `export_drawing` result to check the width, frame and spacing rules. In the desktop app, check the same things by reading the exported coordinates. Also check every label, sub-label and arrow word by eye: **no text is cut off** at a box, zone or frame edge. (Cut last letters from the known tool limit are listed, not fixed.)
+- If a check fails, fix the layout and call `update_drawing` on the **same** canvas (never a new canvas), within the round limits in section 2.
 
 ### Cut-off text after drawing
 
 The drawing tool sets the width of every text element itself, and for Playpen Sans it often gives text with many capitals a few pixels too little. The editor then cuts the last letter (for example, "CoreDNS Pod" shows as "CoreDNS Poc"). The plan check can't see this, because the plan's widths are right.
 
 - **After every `create_drawing` or `update_drawing`, run the export check script** on the `export_drawing` result. The script ships with this skill, in `scripts/check_export.py`. In Claude Code, a large export is saved to a file automatically; run `python3 .claude/skills/skills-lab-diagrams/scripts/check_export.py <that file>`. In the desktop app, save the export as `export.json` and run `python3 <this skill's folder>/scripts/check_export.py export.json`.
-- For each cut-off label, first try a fix in the plan: a shorter label, or fewer capitals where the official name allows it (for example, "Sends To CoreDNS" → "Sends To The DNS Pod"). Official names like "CoreDNS Pod" stay as they are.
+- **Before drawing,** avoid the cut: where a label isn't an official name, prefer words with fewer capitals (for example, "Sends To CoreDNS" → "Sends To The DNS Pod"). Official names like "CoreDNS Pod" or "KUBE-SERVICES" stay as they are.
+- **After drawing,** a cut label is a known tool limit (see "Known tool limits"). Don't start a fix round for it. If you are already fixing other issues, you may try a shorter non-official label in that same round.
 - **List every label that is still cut** under "Cut labels" in the Step 10 reply. The editor fixes each one in seconds: double-clicking the text in the editor makes it measure the text again.
 
 ## 7. Diagram checklist (after `export_drawing`)

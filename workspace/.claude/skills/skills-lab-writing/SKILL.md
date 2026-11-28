@@ -12,15 +12,17 @@ These rules turn the research and lab results into a tip. They go with the proje
 **`references/model-tip.md`** (in this skill's folder) is a complete tip written to every rule in this skill. It passes the check script with no FAIL and no WARN. It is the target: a beginner can read it from the first sentence to the last without getting lost.
 
 - **Read it in full before you write,** and again before you call the draft finished. In Claude Code, it's at `.claude/skills/skills-lab-writing/references/model-tip.md`. In the desktop app, it's in this skill's folder in the sandbox (search for `model-tip.md` if needed).
-- **Copy its way of writing, not its words:**
-  - how the intro tells a small story with a real app, a moment of trouble ("Picture a busy node during a sale") and what the user feels (the checkout hangs)
-  - how the concept section opens with a plain definition ("NodeLocal DNSCache is a Kubernetes add-on that runs a small DNS cache on every node."), then defines the next word a beginner may not know ("A DNS cache is a store of recent answers.")
+- **Copy its way of writing, not its words.** The model is about Pod topology spread constraints on purpose, so its sentences can't be pasted into most topics. Copy:
+  - how the intro tells a small story with a real app (**`payments-api`**), a moment of trouble ("After a busy week of deploys, though…") and what the user feels (checkouts time out)
+  - how the problem diagram is walked through step by step right after it, and names the real cause in plain words ("By default, it only prefers to spread Pods.")
+  - how the concept section opens with a plain definition ("A topology spread constraint is a rule that tells the scheduler how evenly to spread matching Pods across zones or nodes."), then defines each next word a beginner may not know (zone, domain, Pending)
   - how one analogy makes the idea stick, and comes only once
-  - how every new term (iptables, DNAT, conntrack, DaemonSet, link-local IP) gets its own short "is" sentence right where it first appears
-  - how the walk-through follows the diagram's steps like a journey ("In step 1… This is where the cache steps in… Then, in step 4…")
+  - how every new term gets its own short "is" sentence right where it first appears
+  - how the walk-through of each diagram follows the diagram's order as one flowing story, never as "step 1, step 2", naming each part as the request reaches it, with real numbers
+  - how the twist comes as a question ("*What if every zone would break the rule?*") and ties back to the problem
   - how each command has a reason before it and "what to notice" after its output
-  - how the closing ties back to the promise in the first sentence
-- **Never copy its sentences into another topic.** Even for NodeLocal DNSCache itself, write from your own research and lab results; the model's numbers, IPs and links came from an earlier test run.
+  - how the closing returns to the hero app and to the promise in the first sentence
+- **Never copy its sentences, names or numbers.** If your topic is the model's own topic, read only its top comment and section order, and write everything from your own research and lab results. The model's outputs only show the shape of a real run.
 - **The final test:** put your draft next to the model. *Would a beginner find mine as easy to follow, section by section?* If not, rewrite the weaker section before saving.
 
 ## 1. Shape of a tip
@@ -46,6 +48,7 @@ A tip has **3 or 4 H2 sections** (at most 5). The usual shape is below, but pick
    2. **A one-line bridge into the scenario:** "Let's start with a real-world problem."
    3. **The real problem, told as a short story** in 2 to 4 short paragraphs, with a linking word in almost every sentence ("So", "Because of this", "As a result", "This becomes a problem when…").
    4. **One sentence that introduces the diagram** ("The diagram below shows how a lookup from **`checkout-api`** leaves its node to reach a CoreDNS Pod on another node."), then the diagram callout.
+   4a. **A short walk-through of the problem diagram,** right after the callout: everything it shows, in the diagram's order, told as a flowing story in plain words ("First, the lookup leaves the app. On its way out, the kernel…"), in 1 or 2 short paragraphs. Never say "step 1" or "in step 2". It **names the real cause** of the problem in plain words (for example, "the kernel must track every lookup, and under heavy load some are dropped"), not only the symptom (for example, "the lookup crosses to another node"). The two-technical-terms limit below still applies.
    5. **The italic question** the tip answers ("*So can the node answer repeated lookups itself?*").
    6. **A transition into the first section:** "Let's look at how NodeLocal DNSCache does this, and how to set it up."
 
@@ -235,7 +238,17 @@ Put each diagram right after the part of the text it explains. There is no fixed
 <div class="kg-card kg-callout-card kg-callout-card-grey"><div class="kg-callout-emoji">🖼️</div><div class="kg-callout-text"><strong>Diagram 1 of 2:</strong> Architecture. <a href="https://draw.devopsproject.dev/...">Open the Excalidraw canvas</a> and export frame "1. Architecture". Replace this box with the image before publishing.</div></div>
 ```
 
-**Introduce every diagram before it**, with one sentence that says what it shows: "The diagram below shows how…". After the callout, go straight on with the explanation, walking through the diagram's numbered steps in order ("In step 1…", "Then…"), or with the italic question that leads to the next part.
+**Introduce every diagram before it**, with one sentence that says what it shows: "The diagram below shows how…". After the callout, go straight on with the explanation, walking through the diagram in its order, or with the italic question that leads to the next part.
+
+**Walk through every diagram as a story, never as a numbered list.** After each diagram callout, the text explains **everything** the diagram shows, in the same order as its numbers, before the next diagram or the end of the tip. This includes the problem diagram in the intro. A diagram the text never walks through leaves the reader guessing.
+
+- **Never write "step 1", "in step 2", "(3)" or "the third step".** Numbered steps read like a manual, and the reader loses the story.
+- **Follow the request like a guide.** Name the part it reaches, say what that part does, and link each sentence to the one before ("First…", "From there…", "On its way…", "Once…", "By the time…", "That's when…").
+- **The diagram keeps its numbers** for readers who look at the picture. The text matches them by order and by the names of the parts, not by number.
+- Wrong: "In step 2, a NOTRACK rule in the raw table matches the packet. In step 3, the packet skips the nat table."
+- Right: "The packet first meets the raw table. A NOTRACK rule there tells the kernel not to track it, so it slips past kube-proxy's rules in the nat table."
+
+The check script fails any "step 1"-style phrase in the prose, and a diagram callout with fewer than two explaining paragraphs after it.
 
 ### Links
 
@@ -253,6 +266,8 @@ Put each diagram right after the part of the text it explains. There is no fixed
 
 - **Concept tip (snippets only):** about **600 to 900 words** of prose. The hard limit is **1,000**.
 - **Tip with a hands-on section:** about **800 to 1,000 words** of prose. The hard limit is **1,100**.
+- **Aim for at most about 950 words in the first draft** of a hands-on tip (at most about 850 for a concept tip). This leaves room for review fixes, so a fix round doesn't also need a cut round.
+- **When you cut, cut repeated points first.** Never cut a definition or a step of a diagram walk-through to save words.
 - Prose is everything except code blocks and outputs, including callouts. Code and outputs don't count, but keep them short too: the whole tip should be a **3 to 5 minute read** in Ghost.
 - **To the point:** explain each needed point fully for a beginner, but leave out every point the reader doesn't need. The limit is not a target to fill. Even if research and testing found much more, the tip keeps only the relevant information.
 
@@ -354,14 +369,14 @@ Most readers are not native English speakers. Every sentence must be easy to rea
 
 A tip is a short story about one running example. The model tip shows all of these:
 
-1. **The hero:** a real app from the running example (**`checkout-api`**), named in the first story paragraph and followed to the end.
-2. **The stakes:** what goes wrong for real users ("the checkout hangs"), not only for the system.
-3. **A scene:** one short moment that makes the problem real ("Picture a busy node during a sale.").
+1. **The hero:** a real app from the running example (**`payments-api`** in the model), named in the first story paragraph and followed to the end.
+2. **The stakes:** what goes wrong for real users ("checkouts start to time out"), not only for the system.
+3. **A scene:** one short moment that makes the problem real ("After a busy week of deploys, though, three of the four replicas sit in zone-a.").
 4. **The turn:** the italic question that the feature answers, and one line that names the feature as the answer.
-5. **The journey:** the "how it works" part follows one request step by step, like a guided walk, matching the diagram's numbers.
+5. **The walk-through:** each diagram is followed like a guided walk, in the diagram's order, as one flowing story with no "step 1, step 2".
 6. **A twist, when there is one:** the moment that surprises people, said plainly ("There's a catch, though…", "Best of all, your Pods need no change.").
-7. **The proof:** the hands-on ends with an output that shows the feature working, read out in plain words ("18 of the 22 lookups were cache hits").
-8. **The ending:** one or two sentences that tie back to the hero and the promise.
+7. **The proof:** the hands-on ends with an output that shows the feature working, read out in plain words with the real numbers ("Two Pods run on zone-a nodes, and two run on zone-b nodes.").
+8. **The ending:** one or two sentences that return to the hero and the promise ("So the next time a zone goes down, payments-api keeps half its replicas…").
 
 ### Story flow
 
@@ -401,6 +416,7 @@ Use these where they fit. Never use the same phrase twice in one tip, and don't 
 | Why a feature exists | "This becomes a problem when…" |
 | Connect a problem to a feature | "This is where [feature] helps." (once per tip at most) |
 | Behind the scenes | "Here's what happens when…" |
+| Follow a request through a diagram | "First, …", "From there, …", "On its way, …", "Once …", "By the time …", "That's when …" (never "In step 1") |
 | Point at output or YAML | "Notice that…" |
 | A limitation | "But there's a catch.", "This works fine until…" |
 | An edge case | "Now suppose…", "Now, what happens if…" |
@@ -512,6 +528,8 @@ Each item points to a rule above. Check every item on the exact text you will se
 - [ ] Read it as a beginner: no sentence over 25 words, no definition squeezed into a long sentence with "which is…", at most two new terms per paragraph, no invented nicknames, and every term explained before or right where it's used. The concept part says what the thing is and why it helps before how it's deployed.
 - [ ] The intro follows the editor's order: what you will learn, "Let's start with a real-world problem.", the story, the sentence that introduces the diagram, the diagram, the italic question, the transition.
 - [ ] The question chain in the top comment matches the sections, in order, and the closing ties back to the intro's promise.
+- [ ] After every diagram, including the problem diagram in the intro, the text walks through everything it shows, in its order, as a flowing story with no "step 1"-style phrases. The problem walk-through names the real cause in plain words, not only the symptom.
+- [ ] The closing returns to the story: what changes for the hero app now (for example, its lookups stay on its node during the next sale).
 - [ ] Inside every paragraph, each sentence links to the one before it. Every diagram is introduced by a sentence before it.
 - [ ] One step per code block, with a sentence before it. No line over about 100 characters, except a URL.
 - [ ] The first sentence of every paragraph links to the paragraph before it. No callout sits in the middle of an explanation or between steps.

@@ -297,6 +297,36 @@ for word, count in openers.items():
     if count > 3 and word not in ("in", "this"):
         warn(0, f"{count} sentences start with '{word.capitalize()}': vary the linking words (at most 3 per word)")
 
+# ---- every diagram is walked through, as a story ------------------------
+# 1. No "step 1"-style phrases in the prose: the walk-through follows the
+#    diagram's order as a flowing story, not as a numbered list.
+# 2. After each diagram callout, at least two explaining paragraphs come
+#    before the next heading or diagram callout. Italic questions and
+#    "Let's…" transition lines don't count.
+STEP_WORDS = r"\b(in |at |from |after |before |during )?(step|steps)\s+\d+\b|\(\d\)|\b(first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|last) step\b"
+for kind, content, n in blocks:
+    if kind == "para":
+        m = re.search(STEP_WORDS, strip_code_spans(plain(content)), re.I)
+        if m:
+            fail(n, f"'{m.group(0).strip()}': don't number the walk-through. Follow the diagram's order as a story ('First…', 'From there…', 'Once…'), naming each part as the request reaches it")
+
+grey = [i for i, b in enumerate(blocks) if b[0] == "callout" and "kg-callout-card-grey" in b[1]]
+for i in grey:
+    m = re.search(r'frame\s+"([^"]+)"', blocks[i][1])
+    frame = m.group(1) if m else "this diagram"
+    explained = 0
+    for kind, content, n in blocks[i + 1:]:
+        if kind == "head" or (kind == "callout" and "kg-callout-card-grey" in content):
+            break
+        if kind != "para":
+            continue
+        text = plain(content).strip()
+        if re.fullmatch(r"\*[^*]+\*", content.strip()) or text.lower().startswith("let's") or text.endswith("?"):
+            continue
+        explained += 1
+    if explained < 2:
+        fail(blocks[i][2], f"diagram \"{frame}\" is not walked through: after the callout, explain what it shows in its order, as a story, in at least two paragraphs")
+
 # ---- whole-draft checks --------------------------------------------------
 limit = 1100 if hands_on else 1000
 if prose_words > limit:

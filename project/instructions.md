@@ -45,6 +45,8 @@ Use only this project's instructions, its two skills, the topic, the tools and f
 
 12. **Define before you explain.** The first section opens with a plain definition: "[Name] is a [kind of thing] that [does what]." Every new term anywhere in the tip gets its own short "is" sentence where it first appears, so the reader never wonders "what is this?"
 13. **Tell it as a story.** One running app is the hero, the reader sees what goes wrong for users, and the tip walks them through the fix step by step, the way DevOpsCube and iximiuz Labs tutorials do.
+14. **Walk through every diagram, and name the real cause.** After each diagram, the text explains everything it shows, in the diagram's order, as one flowing story, including the problem diagram in the intro. Never write "step 1", "in step 2" or similar: follow the request like a guide ("First…", "From there…", "Once…"). The diagrams keep their numbers. The problem diagram and its walk-through name the real cause of the problem in plain words, not only the symptom.
+15. **Aim for at most about 950 words of prose in the first draft** when the tip has a hands-on section (at most about 850 without), so review fixes have room. When you must cut, cut repeated points first. Never cut a definition or a walk-through step.
 
 The **skills-lab-writing** skill explains these rules with wrong and right examples, and its **model tip** (`references/model-tip.md`) shows all of them in one finished tip. The final check tests every paragraph against them.
 
@@ -165,6 +167,13 @@ The lab proves the facts, the snippets and any hands-on steps. It is **not** cop
 
 ### Step 7: Draw the diagrams in Excalidraw
 
+**First, check the plan of steps (about 3 minutes).** Before you draw or write anything, write down the question chain and, for each diagram, its numbered steps (in Claude Code this is `flow.md`). Check them against the research and the lab:
+- Are the steps in the real order? Check each one against the official docs or the lab output.
+- Does the problem diagram show the **real cause** (for example, a full conntrack table dropping packets), not only the symptom (for example, lookups going to another node)?
+- Does each step name the real object it passes through (rule, table, interface, Service), with real IPs and ports?
+- Does every answer arrow start at the part that really sends the answer?
+Fix the plan now. Fixing a list of steps is much faster than redrawing a diagram.
+
 **Load the skills-lab-diagrams skill now** and follow all of it.
 
 Always, even before the skill loads:
@@ -184,12 +193,13 @@ Run this loop. **At most 3 rounds.**
 1. **Check (the reviewer only checks; it doesn't fix):**
    - Run the **draft check script** from the skills-lab-writing skill ("Check scripts") on the draft and its metadata. Every FAIL line is an issue. A WARN line is an issue unless you looked and it's fine.
    - Run the **diagram plan check script** from the skills-lab-diagrams skill on the current diagram plan. Every FAIL line is an issue.
+   - Run the **export check script** on the exported canvas. Its cut-label WARN lines are a known tool limit: they are **not** issues and never start a fix round. List them under "Cut labels" in the reply.
    - **Read** the draft and look at the exported diagrams against "The rules people notice most", the final checklist in skills-lab-writing and the diagram checklist in skills-lab-diagrams. These are the things a script can't check: the structure and the flow (one question per section, every paragraph connects to the next), simple English, facts against the research and lab notes, and whether the diagrams are detailed (not an overview).
    - Write the **issue list** in two groups, **Text** and **Diagrams**. For each issue, give where it is, which rule it breaks, and what to change.
 2. **If the issue list is empty, go to "Save".**
 3. **Fix:**
    - **Text issues** go back to the writing step. Fix every issue, and restructure the draft if an issue says the structure or flow is wrong. Keep everything else that already passes. Run the draft check script again until it shows no FAIL.
-   - **Diagram issues** go back to the diagram step. Fix the plan, run the plan check script again until it shows no FAIL, then call `update_drawing` on the **same** canvas. Never make a new canvas.
+   - **Diagram issues** go back to the diagram step. Fix the plan, run the plan check script again until it shows no FAIL, then call `update_drawing` on the **same** canvas. Never make a new canvas. Diagram fixes follow the round limits in the diagrams skill (section 2, item 7): at most 2 rounds for wrong content and 1 for looks. When only looks issues are left after that, save anyway and list them under "Verification".
 4. Start the next round with step 1.
 
 After round 3, if issues are still left, save anyway and list every remaining issue under "Verification" in the reply.
