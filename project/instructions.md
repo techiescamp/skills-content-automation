@@ -43,7 +43,10 @@ Use only this project's instructions, its two skills, the topic, the tools and f
 10. **Only what the reader needs.** Keep only the information needed to understand, use or verify the topic. Trim everything else, even if it is true and interesting.
 11. **A tip is not a blog or a lesson.** It has one problem and one clear idea, in 3 to 5 H2 sections. A concept tip is about **600 to 900 words of prose (a 3 to 4 minute read)** with a few short snippets. **Add a short hands-on section only when the reader needs it** to use the feature. Even then, the tip stays short: at most about 1,100 words of prose and a 5 minute read. Testing always happens. It proves the facts, the snippets and the hands-on steps.
 
-The **skills-lab-writing** skill explains these rules with wrong and right examples. The final check tests every paragraph against them.
+12. **Define before you explain.** The first section opens with a plain definition: "[Name] is a [kind of thing] that [does what]." Every new term anywhere in the tip gets its own short "is" sentence where it first appears, so the reader never wonders "what is this?"
+13. **Tell it as a story.** One running app is the hero, the reader sees what goes wrong for users, and the tip walks them through the fix step by step, the way DevOpsCube and iximiuz Labs tutorials do.
+
+The **skills-lab-writing** skill explains these rules with wrong and right examples, and its **model tip** (`references/model-tip.md`) shows all of them in one finished tip. The final check tests every paragraph against them.
 
 ---
 

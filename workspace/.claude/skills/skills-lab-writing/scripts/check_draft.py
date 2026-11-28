@@ -112,6 +112,8 @@ GENERIC_HEADINGS = [
 ]
 
 prose_words = 0
+need_definition = False
+h2_seen = 0
 first_para = None
 last_para = ""
 LINK_START = r"^(so|because|but|then|now|next|first|finally|also|however|instead|that's why|this means|as a result|after that|this|that|these|those|it|they|here|once|when|if|without|with that|in step)\b"
@@ -156,6 +158,8 @@ for kind, content, n in blocks:
                     cont = s_.endswith("\\")
                 if cmds > 3:
                     warn(n, f"{cmds} commands in one code block: one step per block, with a sentence before each")
+        if lang == "bash" and re.search(r"raw\.githubusercontent\.com/[^/]+/[^/]+/(master|main)/", body):
+            warn(n, "a download from master/main: pin it to a release tag or commit")
         if lang == "bash" and re.search(r"<[a-z][a-z0-9-]*>", body):
             warn(n, "a <placeholder> in a command: set the value with a command if one worked in the lab")
         if re.search(r"\blab-[a-z0-9]{4,}", body):
@@ -177,6 +181,9 @@ for kind, content, n in blocks:
         if "production" in title:
             fail(n, "separate 'Production' section: put production points in the flow")
         if level == 2:
+            h2_seen += 1
+            if h2_seen == 1:
+                need_definition = True
             section_dashes = 0
             paras_in_section = 0
             prev_level_section_has_heading = True
@@ -254,6 +261,11 @@ for kind, content, n in blocks:
     if "→" in no_code or "->" in no_code:
         fail(n, "arrow chain in a sentence: tell the flow in sentences")
     paras_in_section += 1
+    if need_definition:
+        need_definition = False
+        first_sentence = re.split(r"(?<=[.!?])\s+", plain(no_code).strip())[0]
+        if not re.search(r"\b(is|are) (a|an)\b", first_sentence):
+            warn(n, "the first section should open with a plain definition: '<Name> is a <kind of thing> that <does what>.'")
     if first_para is None:
         first_para = low
         if "you will learn" not in low:
@@ -269,6 +281,21 @@ for kind, content, n in blocks:
     if section_dashes > 1:
         fail(n, "more than one em dash in this section")
     prev_kind = "para"
+
+# ---- repeated sentence openers ---------------------------------------------
+openers = {}
+for kind, content, n in blocks:
+    if kind != "para":
+        continue
+    for s_ in re.split(r"(?<=[.!?])\s+", plain(strip_code_spans(content)).strip()):
+        w = re.match(r"^\W*([A-Za-z']+)", s_)
+        if w:
+            word = w.group(1).lower()
+            if word in ("so", "because", "then", "but", "this", "that's", "also", "now", "next", "first", "finally", "as", "in"):
+                openers[word] = openers.get(word, 0) + 1
+for word, count in openers.items():
+    if count > 3 and word not in ("in", "this"):
+        warn(0, f"{count} sentences start with '{word.capitalize()}': vary the linking words (at most 3 per word)")
 
 # ---- whole-draft checks --------------------------------------------------
 limit = 1100 if hands_on else 1000

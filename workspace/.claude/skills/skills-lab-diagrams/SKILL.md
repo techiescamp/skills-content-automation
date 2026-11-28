@@ -59,6 +59,7 @@ A tip can mix types: for example, one Without vs With diagram followed by one re
 - **For a Without vs With diagram:** put both paths in **one** diagram, stacked: the old path in the top zone, the new path in the zone below. This shows the difference at a glance.
 - **Draw a shared component once,** outside the zones, and point both paths at it. Never draw the same component twice.
 - **Put outside parts above or below the main zone, never beside it.** Parts that live outside the node or cluster (for example, CoreDNS Pods on other nodes, an upstream DNS server, a registry) go in a row under or over the main zone. Placing them beside the zone makes the diagram wide, leaves empty space next to them, and shrinks everything when the image is scaled to the page width. The plan check script fails when parts beside the main zone add more than 200 px of width.
+- **No fake placeholders in labels** like "10.244.y.y". Use a real value from the lab, or plain words ("Pod IP").
 - **Show decision outcomes as result cards:** ✅ for the success outcome (for example, "Cache Found: Resolved Locally") and ❌ for the other outcome (for example, "Cache Not Found"). Use them instead of a diamond with small text.
 - **One idea per diagram.** About 10 to 25 parts at most per diagram (a part is a node: an icon, a box or a result card). The plan check script fails above 25.
   - **If a flow needs more, split it into two diagrams** in the same canvas, for example "cache hit path" and "cache miss path". Two clear diagrams are better than one crowded one.

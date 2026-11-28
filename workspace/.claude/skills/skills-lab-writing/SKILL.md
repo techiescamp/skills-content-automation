@@ -7,6 +7,22 @@ description: Writing, format and final-check rules for Skills Content Lab tip dr
 
 These rules turn the research and lab results into a tip. They go with the project instructions (the flow, the top rules and the reply). When rules clash, the priority is: 1. simple English, 2. story flow, 3. everything else.
 
+## 0. Read the model tip first
+
+**`references/model-tip.md`** (in this skill's folder) is a complete tip written to every rule in this skill. It passes the check script with no FAIL and no WARN. It is the target: a beginner can read it from the first sentence to the last without getting lost.
+
+- **Read it in full before you write,** and again before you call the draft finished. In Claude Code, it's at `.claude/skills/skills-lab-writing/references/model-tip.md`. In the desktop app, it's in this skill's folder in the sandbox (search for `model-tip.md` if needed).
+- **Copy its way of writing, not its words:**
+  - how the intro tells a small story with a real app, a moment of trouble ("Picture a busy node during a sale") and what the user feels (the checkout hangs)
+  - how the concept section opens with a plain definition ("NodeLocal DNSCache is a Kubernetes add-on that runs a small DNS cache on every node."), then defines the next word a beginner may not know ("A DNS cache is a store of recent answers.")
+  - how one analogy makes the idea stick, and comes only once
+  - how every new term (iptables, DNAT, conntrack, DaemonSet, link-local IP) gets its own short "is" sentence right where it first appears
+  - how the walk-through follows the diagram's steps like a journey ("In step 1… This is where the cache steps in… Then, in step 4…")
+  - how each command has a reason before it and "what to notice" after its output
+  - how the closing ties back to the promise in the first sentence
+- **Never copy its sentences into another topic.** Even for NodeLocal DNSCache itself, write from your own research and lab results; the model's numbers, IPs and links came from an earlier test run.
+- **The final test:** put your draft next to the model. *Would a beginner find mine as easy to follow, section by section?* If not, rewrite the weaker section before saving.
+
 ## 1. Shape of a tip
 
 ### Match the real DevOpsCube tips
@@ -60,11 +76,15 @@ A tip has **3 or 4 H2 sections** (at most 5). The usual shape is below, but pick
    - **If the problem is a flow or a scenario** (for example, a DNS query crossing nodes and conntrack), add a diagram right after the problem paragraphs that shows that scenario. The reader should see the problem, not only read it. This counts as one of the tip's diagrams.
    - Use only words a beginner knows in the intro. Leave out options and details that need extra background (for example, `ndots:5`). If such a detail matters, explain it later in plain words, or leave it out.
 2. **Concept** (`##`): what it is, in 1 to 3 short paragraphs. Use this pattern:
-   1. **What it is, in plain words:** what kind of thing it is and what it does for the reader. Not how it's deployed.
+   1. **A plain definition as the very first sentence of the section,** in this form: "**[Name] is a [kind of thing] that [does what].**" For example: "NodeLocal DNSCache is a Kubernetes add-on that runs a small DNS cache on every node." Not how it's deployed, and not what it "puts" or "adds".
+      - If the kind of thing is a word a beginner may not know, define it in the next sentence: "A DNS cache is a store of recent answers."
    2. **Why that helps,** tied back to the problem in the intro.
    3. **What it is made of,** only after 1 and 2.
-   - Wrong: "NodeLocal DNSCache is a DNS cache that runs on every node. It is a DaemonSet, so each node gets one node-local-dns Pod."
-   - Right: "NodeLocal DNSCache puts a small DNS cache on every node. A cache keeps recent answers, so when a Pod asks for the same name again, the answer comes back from the same node, without a trip to CoreDNS. Behind the scenes, it's a DaemonSet that runs one **`node-local-dns`** Pod on each node."
+   4. **When it's worth using,** in one or two sentences from the official docs (for example, busy clusters with many DNS lookups, or apps that suffer from DNS timeouts). Readers need this to decide if the tip is for them.
+   - Wrong (no definition): "NodeLocal DNSCache puts a small DNS cache on every node. A cache keeps recent answers…"
+   - Wrong (starts with how it's deployed): "NodeLocal DNSCache is a DaemonSet that runs one node-local-dns Pod on each node."
+   - Right: "NodeLocal DNSCache is a Kubernetes add-on that runs a small DNS cache on every node. A DNS cache is a store of recent answers. When a Pod asks for a name it asked before, the cache answers right away." Then the analogy, then why it helps, then when it's worth using, then "Behind the scenes, the add-on is a DaemonSet…".
+   - **Anywhere else in the tip, the reader must never wonder "what is this?"** Every new term gets a short "is" sentence the first time it appears.
 3. **How it works** (`##`): the core flow in simple terms, told as connected sentences. Don't write arrow chains like `Pod → kube-dns IP → CoreDNS` in the text; the diagram shows the flow. Put the **diagram** right after the flow is introduced, **within the first two or three paragraphs of the section**, then explain each step in sentences that follow one another, in the same order as the numbered steps in the diagram. Never put the diagram after the whole explanation; the reader needs the picture while reading the steps.
 4. **Using it** (`##`, for example "Configuring Sync Waves"): the key snippets (section 2), each explained in plain words. **Or, when the topic needs it, a hands-on section** (`##`, for example "Enabling NodeLocal DNSCache"): the short tested steps (section 2).
    - **Options the tip doesn't cover** (for example, IPVS mode) go in **one sentence at the start of the "Using it" or hands-on section**, or in a 💡 callout. Never put them in the intro or the concept part, where they break the story. For example: "NodeLocal DNSCache also works with IPVS mode, but that needs a kubelet change, so this tip uses iptables mode, the default." Don't use a list for this, and never write "We did not test it".
@@ -122,6 +142,8 @@ It replaces the "Using it" section.
 - **Keep it short:** only the steps the reader needs to make it work and to see that it works.
 - **Start with one prerequisites sentence**, not a list or a section about our setup. For example: "To follow along, you need a Kubernetes cluster (v1.34 or later) with at least two worker nodes, and kube-proxy in iptables mode." For EKS or DOKS: "You need an Amazon EKS cluster (1.34 or later)…" or "You need a DigitalOcean Kubernetes (DOKS) cluster…".
 - **Keep the running example as small as the point needs.** Create only the objects the reader needs to see the feature work. For example, a DNS lookup of a Service needs only the Service, not a backend Deployment behind it. One small client Deployment is enough to make traffic.
+- **Warn about a wait before the reader hits it.** If a step only works after a delay (for example, the cache adds its rules about a minute after it starts), say so before the check, in one sentence: "Wait about a minute before the next step, because…". Never show a working output first and explain the wait afterwards; the reader runs the command right away and sees nothing.
+- **Pin downloads to a release tag or a commit,** not `master` or `main`, so the steps keep working when the file changes upstream. Use the same version the lab used.
 - **Use the simplest check.** Prefer one built-in `kubectl` command (for example `kubectl get --raw` through the API server proxy, `kubectl logs` or `kubectl exec`) over a helper Pod with sleeps and loops. Use a helper Pod only if no simple command worked in the lab.
 - Make the steps reproducible, one by one: deploy the running example first, then the command that shows it works.
 - **Never hardcode values from our lab** that differ on the reader's cluster, such as Pod names with random suffixes, node names or ClusterIPs. **Set them with a command**, so the reader doesn't have to read an output and type a value. For example, `coredns=$(kubectl get svc kube-dns -n kube-system -o jsonpath='{.spec.clusterIP}')`. To find the Pod on the same node as another Pod, use `NODE=$(kubectl get pod checkout-client -n checkout -o jsonpath='{.spec.nodeName}')` and then `kubectl get pods -n kube-system -l k8s-app=node-local-dns --field-selector spec.nodeName=$NODE -o name`. Use a placeholder like `<node-local-dns-pod>` only if no command worked in the lab.
@@ -328,10 +350,24 @@ Most readers are not native English speakers. Every sentence must be easy to rea
     - Wrong: "The `ndots:5` option makes it worse by turning one lookup into several queries."
     - Right: leave it out of the intro. In the "Using it" section, show the Pod's **`/etc/resolv.conf`** and explain in two or three plain sentences why one name lookup can become several queries.
 
+### Storytelling (the DevOpsCube and iximiuz Labs way)
+
+A tip is a short story about one running example. The model tip shows all of these:
+
+1. **The hero:** a real app from the running example (**`checkout-api`**), named in the first story paragraph and followed to the end.
+2. **The stakes:** what goes wrong for real users ("the checkout hangs"), not only for the system.
+3. **A scene:** one short moment that makes the problem real ("Picture a busy node during a sale.").
+4. **The turn:** the italic question that the feature answers, and one line that names the feature as the answer.
+5. **The journey:** the "how it works" part follows one request step by step, like a guided walk, matching the diagram's numbers.
+6. **A twist, when there is one:** the moment that surprises people, said plainly ("There's a catch, though…", "Best of all, your Pods need no change.").
+7. **The proof:** the hands-on ends with an output that shows the feature working, read out in plain words ("18 of the 22 lookups were cache hits").
+8. **The ending:** one or two sentences that tie back to the hero and the promise.
+
 ### Story flow
 
 - **One running example** goes through the whole tip, called by its exact name (for example, "the `web` Deployment").
 - **Every paragraph leads into the next one.** Use cause and effect: what happens, why it happens, what follows.
+- **Vary the linking words.** No single linking word may start more than 3 sentences in the whole tip ("So…" ten times reads like a machine). Mix "So", "Because of this", "That's why", "Then", "This means", "As a result", or pick up the last sentence's subject instead. The check script warns when a word starts more than 3 sentences.
 - **The first sentence of every paragraph links to the paragraph before it.** Use a linking word ("So", "But", "Because of this", "Then", "That's why", "Now"), or pick up the idea the last paragraph ended on. A paragraph that starts with a new subject and no link reads like a list of facts.
   - Wrong: three paragraphs that start "If the cache has no answer…", "To reach CoreDNS…", "Names outside the cluster…".
   - Right: "But what if the cache doesn't have the answer yet? Then it asks CoreDNS. Because the **`kube-dns`** IP now points to the cache itself, it uses a second Service, **`kube-dns-upstream`**, to reach CoreDNS…"
@@ -419,6 +455,7 @@ Use these where they fit. Never use the same phrase twice in one tip, and don't 
 - Don't simplify so much that it becomes wrong.
 - **Name the real actor.** A controller writes rules or config; the kernel or the data plane does the work. For example, write "iptables rules that kube-proxy writes send the packet to a CoreDNS Pod", not "kube-proxy rewrites the packet".
 - **Separate different jobs clearly.** For example, scheduling vs allocation vs runtime injection, sync vs health, or signing vs verification. For CDI: the device plugin or DRA decides which device a Pod gets. CDI describes how that device is injected into the container.
+- **No absolute claims the docs don't make.** Avoid "can't", "never", "always" and "guaranteed" unless the official docs say it. For example, not "it can't clash with Pod or Service IPs", but "it's outside the usual Pod and Service ranges, so pick an IP nothing else on the node uses".
 - **Separate default behavior from optional configuration.** Don't say something "always" happens if it depends on the setup.
 - **Never write as if the covered options are the only ones.** If more exist, say so first.
 - **Pod states:** write "not ready" (READY shows 0/1); "NotReady" is for nodes. Write "after 4 failed checks in a row", not "more than 4 times".
