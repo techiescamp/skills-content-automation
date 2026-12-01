@@ -37,10 +37,10 @@ The diagrams are **detailed technical diagrams**. They show how the feature real
 2. **Choose the type** of each diagram (section 3) and **plan every diagram** with coordinates.
 3. **Write the plan as a file and check it with the script before you draw.** The plan file is exactly the input you will send to `create_drawing`, plus a `"frames"` list with each frame's name, x, y, w and h. Run the plan check script (section 6) and fix the plan until it shows no FAIL. Also check by eye that no gap is over 80 px and that every component has an arrow. This avoids most redraws.
 4. Remove the `"frames"` key, then draw them all in **one** `create_drawing` call.
-5. Check the result with `export_drawing` and the checklist in section 7.
+5. Check the result with `export_drawing`, then run **both** export scripts on the saved export file: `scripts/check_export.py` (cut labels, WARN only) and `scripts/check_overlap.py` (arrows into boxes, badges on arrows or borders, arrows through text: **FAIL**). Then go through the checklist in section 7. Every overlap FAIL is a content issue: fix it in a fix round.
 6. **Fix mistakes on the same canvas.** If something is wrong, or the Step 9 review sends diagram issues, fix the plan file, run the plan check script again until it shows no FAIL, then call `update_drawing` with the **same canvas id** and the full corrected description of **all** the diagrams of this tip. The canvas keeps its link, so the draft link stays the same, and the old version stays in the canvas history.
 7. **Fix rounds have limits, so the run doesn't wait on the diagrams.**
-   - **Wrong content** (a wrong step, a missing part, a wrong label, arrows in the wrong direction or crossing): at most **2** `update_drawing` rounds.
+   - **Wrong content** (a wrong step, a missing part, a wrong label, arrows in the wrong direction or crossing, and every FAIL from the overlap check script): at most **2** `update_drawing` rounds. If overlap FAILs are still left after 2 rounds, list each one under "Diagram problems left" in the reply; never call them tool limits.
    - **Looks only** (spacing, alignment, a label a few pixels off): at most **1** round, and only if you can fix every looks issue in that one round.
    - **Never use a round for a known tool limit** (section 6, "Known tool limits"). When only tool limits are left, stop and list them in `diagrams.md`.
    - If problems are still left after these rounds, keep the best version and list them in the reply. The Step 9 review fix rounds follow the same limits.
@@ -54,11 +54,17 @@ The diagrams are **detailed technical diagrams**. They show how the feature real
 | A feature that replaces or improves a default path (for example, DNS without and with NodeLocal DNSCache, or iptables vs IPVS) | **Without vs With** comparison |
 | Which components exist and how they connect (for example, a controller, its CRDs and the Pods it manages) | **Architecture** diagram |
 | One request or job moving through steps (for example, a DNS query, an image signing pipeline) | **Workflow / request flow** with numbered steps |
+| The use case in the intro: who talks to what, and where it goes wrong (for example, an app, its node and CoreDNS on another node) | **Simple use-case** diagram: 3 to 6 parts, **no numbers**, one ❌ where it goes wrong |
 | A conversation between two or three parties over time (for example, a TLS handshake, an OIDC token exchange) | **Sequence** diagram |
 | States or phases over time (for example, Pod startup, probe timeline, a rollout) | **Lifecycle / timeline** diagram |
 | Options side by side (for example, three scheduling modes) | **Comparison table** diagram |
 
-A tip can mix types: for example, one Without vs With diagram followed by one request-flow diagram for the details.
+A tip can mix types: for example, one Without vs With diagram followed by one request-flow diagram for the details. **But no two diagrams show the same path.** If a later diagram walks through the fixed path (for example, a cache hit), the problem diagram shows only the path without the fix.
+
+**Use step numbers only where the order matters.**
+- **Number:** workflow / request-flow diagrams, sequence diagrams, and any diagram where a reader can't tell the order without numbers.
+- **Don't number:** architecture diagrams, the simple use-case diagram in the intro, Without vs With comparisons, comparison tables and timelines (their order is already left to right or top to bottom). Arrows and their words show the connections.
+- `flow.md` says for each diagram whether it is numbered. If you are not sure, ask: *Would a reader follow this picture without the numbers?* If yes, leave them out.
 
 - **For a Without vs With diagram:** put both paths in **one** diagram, stacked: the old path in the top zone, the new path in the zone below. This shows the difference at a glance.
 - **Draw a shared component once,** outside the zones, and point both paths at it. Never draw the same component twice.
@@ -156,7 +162,31 @@ A tip can mix types: for example, one Without vs With diagram followed by one re
   - **Two lines (name and sub-text):** stack them as one block, and centre the block both ways: the space above the name equals the space below the sub-text.
   - **Labels under an icon:** centre each one on the icon's centre line, with the same formula.
   - The plan check script checks the centring and prints the x to use when a label is off-centre.
-- **Steps:** number every flow with `step` on the edges (orange badges), starting from the user. Put a step badge **beside** its arrow (10 px away, near the arrow's start), never on it.
+- **Steps:** in a **numbered** diagram (section 3, "Use step numbers only where the order matters"), number the flow starting from the user. Diagrams that don't need numbers have no badges at all.
+
+### Arrows and badges that never overlap (tested recipe)
+
+Two tool behaviours cause overlaps, so never leave arrow ends or badges to the tool:
+- The tool's `step` field draws the badge **on** the arrow.
+- The tool puts arrow ends on its own 20 px grid. An edge drawn straight to a box often ends **inside** that box's left or top side.
+
+This recipe was tested on the real tool: every arrow stopped exactly 10 px from its box, in all four directions. It uses as few extra nodes as possible, because **the tool accepts at most 120 nodes per drawing** (all frames together, anchors and badges included).
+
+1. **Grid.** Put box and icon edges that arrows touch on multiples of 10 that are **not** multiples of 20 (for example x = 330, 470; y = 230, 310). Put every box centre that an arrow runs through on a multiple of 20 (for example a box from y 170 to 230 has its centre at 200). The tool rounds positions to 5 anyway.
+2. **Right and bottom sides: connect directly.** An arrow that leaves or enters a box through its **right** or **bottom** side can connect to the box itself. With the side on a multiple of 20 plus 10, the arrow stops exactly 10 px away.
+3. **Left and top sides: use one anchor.** An arrow that leaves or enters a box through its **left** or **top** side must connect to an invisible anchor node instead, because the tool would end it inside the box. Anchor: `shape: "plain"`, `label: " "` (one space; an empty label makes the tool drop the node), `w 5, h 10` for a horizontal arrow or `w 10, h 5` for a vertical one. One anchor per arrow end; never share one.
+   - Box **left** edge at E: anchor `x = E - 15`. Box **top** edge at E: anchor `y = E - 15`. The arrow end lands 10 px outside.
+   - The other coordinate puts the anchor on the arrow line: `y = line - 5` for a horizontal arrow, `x = line - 5` for a vertical one.
+   - Example: from box A (right side 330) to box B (left side 470) on line y = 200: connect the edge from `A` to an anchor at (455, 195). The arrow runs from x 340 to x 460.
+   - So a left-to-right or top-to-bottom arrow needs one anchor, at its end. A right-to-left or bottom-to-top arrow needs one anchor, at its start.
+4. **Badges.** Never use `step` on an edge. Draw each badge as its own node: `shape: "ellipse"`, `w 30, h 30`, `fill: "#ffd8a8"`, `stroke: "#1e1e1e"`, label `"1"`, `"2"`… Put it **15 px beside the line** (above a horizontal arrow, to the right of a vertical one), near the arrow's start. For the example above: badge at (380, 155), so its bottom is at 185 and the line at 200. Keep it fully inside its zone, at least 10 px from every border, box and text.
+5. **Words.** Put an arrow's words on the other side of the line from its badge, 8 to 10 px from the line. A badge and words on one arrow need at least 100 px of arrow.
+6. **L-shaped arrows:** use two straight edges through a shared corner anchor only when a straight line is impossible, and check the result with the overlap script.
+
+7. **Node budget.** Count every node in the plan, including anchors and badges: at most **115** for the whole canvas. If a 4-frame tip is over, first check that anchors are only on left and top sides, then simplify (merge parts that do the same job, drop decoration). Never split the canvas and never drop a real step.
+
+The plan check script fails an edge that uses `step`, a straight edge that meets a left or top side without an anchor, a right or bottom side that isn't on a multiple of 20 plus 10, an anchor with an empty label, and a plan with more than 115 nodes. Anchors and badges don't count towards the 25 parts per frame. The overlap check script (`scripts/check_overlap.py`) checks the drawn result after `export_drawing`.
+
 - **Watermark:** `@devopscube` as a small text extra, colour `#757575`, 20 px under the lowest element, right-aligned. Never use `style.brand`.
 
 ### Arrows
@@ -182,7 +212,8 @@ A tip can mix types: for example, one Without vs With diagram followed by one re
 The drawing tool does a few things we can't change from the plan. Fix rounds can't remove them, so never call `update_drawing` only for these:
 
 - **Text with many capitals gets a few pixels too little width,** so the editor cuts the last letter (for example "KUBE-SERVICES" shows as "KUBE-SERVICE!"). Official names stay as they are. The export check script reports these as WARN. List them under "Cut labels"; the editor fixes each one with a double-click.
-- **Arrow ends snap to a 20 px grid,** so an arrow may end a few pixels off the 8 to 10 px gap. Plan arrows on multiples of 20 px where you can, and accept small differences after that.
+
+**Not tool limits (these must be fixed):** an arrow that ends inside or on a box or icon, a step badge on an arrow or on a border, and an arrow through text or another box. They come from how the plan places things, so the overlap check script fails them and they count as **content** issues. Section 5, "Arrows and badges that never overlap", says how to place them so they come out right the first time.
 - **Edge labels crash the tool** (see "Tool quirks"), so arrow words are always text extras.
 
 If you are fixing other issues in a round anyway, you may also try a shorter label for a cut one in the same round.
@@ -194,7 +225,7 @@ If you are fixing other issues in a round anyway, you may also try a shorter lab
 - **Width check for every label:** in Playpen Sans, a small letter is about **0.53 × font size** wide, a capital **0.70 ×**, a digit **0.62 ×** and a space **0.35 ×**. A rough rule for mixed text is **0.6 × font size × number of characters**. For example, "NOTRACK Rule" (12 characters) at size 16 is about 115 px wide, so its node needs `w` of at least 135 px (20 px padding). An icon node narrower than its label cuts the label. Check this for every label in the plan before drawing, and give each text enough width so it's never cut off.
 - **No text is wider than its box, its zone or the frame.** Labels and notes on the right edge must end at least 20 px inside the frame. **Side labels** (text to the right or left of an icon) and short notes must end at least 20 px inside their zone's border; if not, shorten the text, move the icon, or widen the zone. A label that touches or crosses a zone border counts as cut off.
 - **Spacing:** content (the bounding box of all parts) fills at least **75%** of each frame's area, and no gap between two neighbouring parts is more than **80 px**.
-- **After export:** in Claude Code, run a short script on the `export_drawing` result to check the width, frame and spacing rules. In the desktop app, check the same things by reading the exported coordinates. Also check every label, sub-label and arrow word by eye: **no text is cut off** at a box, zone or frame edge. (Cut last letters from the known tool limit are listed, not fixed.)
+- **After export:** in Claude Code, run `python3 .claude/skills/skills-lab-diagrams/scripts/check_overlap.py <export file>` and `check_export.py` on the `export_drawing` result. The overlap script must show 0 FAIL before the diagram is done. In the desktop app, check the same things by reading the exported coordinates. Also check every label, sub-label and arrow word by eye: **no text is cut off** at a box, zone or frame edge. (Cut last letters from the known tool limit are listed, not fixed.)
 - If a check fails, fix the layout and call `update_drawing` on the **same** canvas (never a new canvas), within the round limits in section 2.
 
 ### Cut-off text after drawing
@@ -208,6 +239,9 @@ The drawing tool sets the width of every text element itself, and for Playpen Sa
 
 ## 7. Diagram checklist (after `export_drawing`)
 
+**The master checklist `references/checklist.md` (in the skills-lab-writing skill) is the full list of every rule, with an ID for each.** The reviewer marks every ID PASS, FAIL or N/A. The items below repeat the most important ones; where they and the master checklist differ, the master checklist wins.
+
+- [ ] Step numbers appear only on diagrams that need them (request flows, sequences). Architecture, use-case and comparison diagrams have none.
 - [ ] One canvas for this draft in "Skills.DevopsCube (Tips)" (no "v2" or "v3"), with **all** diagrams of this tip in it, side by side or one under another, nothing overlapping, each with its frame name.
 - [ ] Detailed, not an overview: the real objects in the path (rules, tables, interfaces, Services, config files), technical labels (IPs, ports, protocols), control path dashed and data path solid, and no controller drawn in the packet path. Every detail is verified.
 - [ ] Outside parts (other nodes, upstream services) sit above or below the main zone, not beside it, and there's no empty column on the right.
@@ -223,7 +257,7 @@ The drawing tool sets the width of every text element itself, and for Playpen Sa
 - [ ] No information or note boxes. Any note is at most 5 words, plain text, with no box.
 - [ ] Numbered flow with a clear start and end. Every component has at least one arrow.
 - [ ] Arrows end 8 to 10 px before boxes and icons, and are aligned centre to centre. Every arrow label sits next to its own arrow, with equal space around it.
-- [ ] No step badge, label or name on top of a line or border.
+- [ ] No step badge, label or name on top of a line or border, and no arrow ends inside or on a box or icon: `check_overlap.py` shows 0 FAIL.
 - [ ] The width check passed, and no text is cut off at a box, zone or frame edge. The export check script ran after the last drawing call, and any label it still reports is listed under "Cut labels".
 - [ ] The spacing check passed: content fills at least 75% of each frame, no gap over 80 px, no large empty areas.
 - [ ] Compared with the reference diagrams: at least as tight, as clear and as easy to follow.

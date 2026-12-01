@@ -13,13 +13,15 @@ This part is only for Claude Code. The desktop app doesn't use it.
 | Final review and saving the draft (Step 9) | `reviewer` | **Opus** |
 | Passing data between agents (shortening long notes) | `handoff` | **Haiku** |
 
-- You are the coordinator. Do Steps 1 to 3 yourself. Then run the later steps in this order, with the speed rules below:
-  1. **Right after Step 3, start the cluster yourself** with `lab_start` (the target from Step 2), and write the lab id in `brief.md`. Don't wait for it: a cluster takes minutes to boot, and it boots while research runs.
+- You are the coordinator. Do Steps 1 to 3 yourself. In Step 1, write `hands-on: yes` or `hands-on: no` with a one-line reason in `brief.md`. **If the user said "no hands-on", "concept only" or "no lab", it is always `no`.** Then run the later steps in this order, with the speed rules below:
+  1. **Only with `hands-on: yes`: right after Step 3, start the cluster yourself** with `lab_start` (the target from Step 2), and write the lab id in `brief.md`. Don't wait for it: a cluster takes minutes to boot, and it boots while research runs.
   2. `researcher` (Steps 4 and 6). It also writes `flow.md`.
   3. **Flow check:** call `reviewer` in **flow-check mode** (about 3 minutes). It checks the numbered steps in `flow.md` against `research.md` and the official manifest, and fixes `flow.md` itself. This catches wrong step orders before anything is drawn or written.
   4. **Start `diagram-maker` in the background** (it draws from `flow.md` and `research.md`, so it doesn't need the lab). Its tools are all allowed in `.claude/settings.json`, so it never waits for approval.
-  5. While the diagrams are drawn, run `lab-runner` (Step 5) in the foreground. It uses the cluster you already started.
-  6. Then run `writer` (Step 8) in the foreground. It needs `lab.md`.
+  5. **Only with `hands-on: yes`:** while the diagrams are drawn, run `lab-runner` (Step 5) in the foreground. It uses the cluster you already started.
+  6. Then run `writer` (Step 8) in the foreground. With hands-on, it needs `lab.md`. With `hands-on: no`, it starts right after the flow check and works from `research.md` and `flow.md` only.
+
+  **With `hands-on: no`, there is no lab at all:** skip `lab_targets` (Step 3), `lab_start`, `lab-runner` and every other lab tool, and never write a hands-on section. The reply says "Tested on: not tested (no hands-on)".
   7. **Wait for the diagram-maker's completion notice** before the review. If its `diagrams.md` or `diagram-plan.json` is missing, run it again in the foreground. If the lab-runner added a "STEP CHANGE" note to `flow.md`, call `diagram-maker` in fix mode for it now.
   8. The review loop below.
   9. The Step 10 reply, which you write yourself.
@@ -27,18 +29,35 @@ This part is only for Claude Code. The desktop app doesn't use it.
 ## Speed rules (same steps, less waiting)
 
 - **Respect the diagram round limits** in the diagrams skill (section 2, item 7): at most 2 rounds for wrong content, 1 for looks, and none only for cut labels. Cut labels go under "Cut labels" in the reply.
+- **The whole run must finish within 60 minutes.** Keep to this time budget, and check `timing.md` before every step:
+
+  | Step | Budget |
+  |---|---|
+  | Steps 1 to 3 (topic, Ghost search, cluster check) | 3 min |
+  | Research and `flow.md` | 8 min |
+  | Flow check | 3 min |
+  | Lab (while the diagrams are drawn) | 10 min |
+  | Writer (after the lab, while the diagrams finish) | 8 min |
+  | Diagrams (start right after the flow check; lab and writer run during this time) | 25 min |
+  | Review loop | 15 min |
+  | Step 10 reply | 2 min |
+
+  - The review loop has **at most 2 rounds** in Claude Code, with one exception: if round 2 still finds issues and `timing.md` shows **under 45 minutes** so far, run a **third round** (fix, then review). Round 3 is always the last round.
+  - **At 50 minutes**, whatever step is running, tell the reviewer its next round is the **last round**: it saves the draft and lists every issue left under "Verification" and "Diagram problems left". Never let a run go past 60 minutes for more fixes.
+  - If one step goes over its budget by more than 5 minutes, write why in `timing.md` and in the Step 10 reply.
 - **Time every step.** Before and after each step, run `date +%H:%M:%S` and add a line to `runs/<slug>/timing.md` (step, start, end). Put the total time and the slowest step in the Step 10 reply, so we know where the time goes.
 - **Never stop for approval.** If a command asks for permission, the run waits until a human answers. Use only the commands allowed in `.claude/settings.json`. If a step needs something else, mark it RUN BY HAND instead of waiting.
 - **Don't fetch what the skills already describe.** The writing skill already describes the reference tips and the iximiuz Labs feel. Agents open those pages only if they are unsure.
 - **Run independent agents in parallel** only where this file says so (the background diagram-maker in steps 4 to 7 above, and the fix step of the review loop). Everything else stays in order, because each step needs the file from the step before it.
-- **The review loop (Step 9), at most 3 rounds:**
+- **The review loop (Step 9), 2 rounds (3 when under 45 minutes, see the time budget):**
   1. Call `reviewer` with the slug and the round number.
-  2. If it replies "SAVED", the loop ends.
+  2. Run `python3 .claude/skills/skills-lab-writing/scripts/check_review.py runs/<slug>/review-<round>.md`. If it shows any FAIL (an ID was skipped), send the reviewer back to finish the table before anything else; this doesn't count as a new round. Never accept a review or a save that skipped an ID.
+  2a. If it replies "SAVED", the loop ends.
   3. If it replies "ISSUES", read `runs/<slug>/review-<round>.md`.
      - If it has **both** Text and Diagram issues, and no Text issue changes the numbered steps or `flow.md`, call `writer` and `diagram-maker` in fix mode **at the same time** (two Task calls in one message).
      - If a Text issue changes the steps, call `writer` first, then `diagram-maker`.
      - If it has only one kind of issue, call only that agent.
-  4. Call `reviewer` again with the next round number. In round 3, the reviewer saves the draft even if issues are left.
+  4. Call `reviewer` again with round 2. Add the words "last round" unless the third-round exception applies (issues likely remain and `timing.md` shows under 45 minutes; then say "not last round"). In the last round, the reviewer saves the draft even if issues are left, and lists them.
 - Never fix issues yourself, and never skip the reviewer's next round after a fix.
 - The two skills are in `.claude/skills/skills-lab-writing/SKILL.md` and `.claude/skills/skills-lab-diagrams/SKILL.md`. Each agent reads the skill its step needs (see the agent files). You don't need to load them yourself.
 - **Agents pass data through files**, not long messages. Each topic gets a folder `runs/<slug>/`:

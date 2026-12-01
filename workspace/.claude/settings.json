@@ -18,6 +18,7 @@
       "Bash(python3 .claude/skills/skills-lab-writing/scripts/check_draft.py:*)",
       "Bash(python3 .claude/skills/skills-lab-diagrams/scripts/check_plan.py:*)",
       "Bash(python3 .claude/skills/skills-lab-diagrams/scripts/check_export.py:*)",
+      "Bash(python3 .claude/skills/skills-lab-diagrams/scripts/check_overlap.py:*)",
       "Bash(date:*)",
       "Bash(cp runs/:*)"
     ],

@@ -45,7 +45,7 @@ Use only this project's instructions, its two skills, the topic, the tools and f
 
 12. **Define before you explain.** The first section opens with a plain definition: "[Name] is a [kind of thing] that [does what]." Every new term anywhere in the tip gets its own short "is" sentence where it first appears, so the reader never wonders "what is this?"
 13. **Tell it as a story.** One running app is the hero, the reader sees what goes wrong for users, and the tip walks them through the fix step by step, the way DevOpsCube and iximiuz Labs tutorials do.
-14. **Walk through every diagram, and name the real cause.** After each diagram, the text explains everything it shows, in the diagram's order, as one flowing story, including the problem diagram in the intro. Never write "step 1", "in step 2" or similar: follow the request like a guide ("First…", "From there…", "Once…"). The diagrams keep their numbers. The problem diagram and its walk-through name the real cause of the problem in plain words, not only the symptom.
+14. **Keep the intro a simple use case, and walk through every body diagram as a story.** The intro tells who is affected and what goes wrong in plain words, with at most one plain sentence on the cause and a simple use-case diagram (no numbers). It never walks through rules, tables or packets; that detail goes in the body. After each body diagram, the text explains everything it shows, in its order, as one flowing story. Never write "step 1", "in step 2" or similar: follow the request like a guide ("First…", "From there…", "Once…"). Step numbers appear only on diagrams that need them (request flows and sequences), not on architecture or use-case diagrams.
 15. **Aim for at most about 950 words of prose in the first draft** when the tip has a hands-on section (at most about 850 without), so review fixes have room. When you must cut, cut repeated points first. Never cut a definition or a walk-through step.
 
 The **skills-lab-writing** skill explains these rules with wrong and right examples, and its **model tip** (`references/model-tip.md`) shows all of them in one finished tip. The final check tests every paragraph against them.
@@ -93,6 +93,8 @@ The detailed rules live in two skills, so they load only when a step needs them:
   - **Primary keyword:** the phrase people search for (for example, "Argo CD sync waves").
   - **Secondary keywords:** 2 to 4 related phrases.
 - Call `list_posts` with a `search`. If a similar post exists, mention it in your reply and continue.
+- **Decide now if the tip needs a hands-on section** (the writing skill's "When to add hands-on"). **If the user said "no hands-on", "concept only" or "no lab", the answer is always no.** Write `hands-on: yes` or `hands-on: no` and a one-line reason in your notes (`brief.md` in Claude Code).
+- **With `hands-on: no`, skip all lab work:** don't check or start a cluster (Steps 3 and 5), don't run any lab tool, and don't put a hands-on section in the tip. The facts come only from the official docs and source code, and the reply says "Tested on: not tested (no hands-on)".
 
 ### Step 2: Choose the platform
 
@@ -102,6 +104,8 @@ The detailed rules live in two skills, so they load only when a step needs them:
 - Not clear → **kind**
 
 ### Step 3: Check the cluster right away
+
+**Only when `hands-on: yes`.** With `hands-on: no`, skip this step and Step 5.
 
 Call `lab_targets` before any other work.
 
@@ -141,6 +145,8 @@ Do fresh web research for every topic. Do not rely on memory.
 
 ### Step 5: Test it in the lab
 
+**Only when `hands-on: yes`.** With `hands-on: no`, skip this step: no cluster, no lab tools.
+
 1. **Plan the lab:** one running example that the whole tip will use. It should be a **small version of the production use case** from Step 4 (for example, for gang scheduling, a small distributed training Job whose worker Pods must start together, not a plain nginx Deployment). Keep it small enough to run on the test cluster, with only the objects the point needs. For example, a DNS lookup needs only a Service to look up and one small client that makes lookups, not a backend Deployment behind the Service.
 2. Run `lab_start`. Call `lab_status` until the lab is ready.
 3. Run `lab_apply` and `lab_run`. If a step fails, debug in the lab (at most 5 extra steps). Keep the failures. They often make the best "what can go wrong" content.
@@ -169,7 +175,8 @@ The lab proves the facts, the snippets and any hands-on steps. It is **not** cop
 
 **First, check the plan of steps (about 3 minutes).** Before you draw or write anything, write down the question chain and, for each diagram, its numbered steps (in Claude Code this is `flow.md`). Check them against the research and the lab:
 - Are the steps in the real order? Check each one against the official docs or the lab output.
-- Does the problem diagram show the **real cause** (for example, a full conntrack table dropping packets), not only the symptom (for example, lookups going to another node)?
+- Is the intro diagram a **simple use case** (3 to 6 parts, no numbers)? If the fix needs the problem's mechanism, is there a separate numbered diagram in the body that shows the **real cause** (for example, a full conntrack table dropping packets), not only the symptom?
+- Is each diagram marked numbered only if it is a request flow or sequence?
 - Does each step name the real object it passes through (rule, table, interface, Service), with real IPs and ports?
 - Does every answer arrow start at the part that really sends the answer?
 Fix the plan now. Fixing a list of steps is much faster than redrawing a diagram.
@@ -186,6 +193,8 @@ Always, even before the skill loads:
 
 ### Step 9: Review loop, then save once
 
+**Check every ID in the master checklist** (`references/checklist.md` in the skills-lab-writing skill), every round, and write PASS, FAIL or N/A for each one. It is the single list of every rule the user asked for; where it and an older rule differ, the checklist wins. A FAIL row is always an issue to fix.
+
 You can create the Ghost draft only once, and you can't edit it afterwards. So every fix happens **before** saving: on the draft text, and on this run's own canvas with `update_drawing`.
 
 Run this loop. **At most 3 rounds.**
@@ -193,6 +202,7 @@ Run this loop. **At most 3 rounds.**
 1. **Check (the reviewer only checks; it doesn't fix):**
    - Run the **draft check script** from the skills-lab-writing skill ("Check scripts") on the draft and its metadata. Every FAIL line is an issue. A WARN line is an issue unless you looked and it's fine.
    - Run the **diagram plan check script** from the skills-lab-diagrams skill on the current diagram plan. Every FAIL line is an issue.
+   - Run the **overlap check script** (`check_overlap.py`) on the exported canvas. Every FAIL (an arrow ending inside or on a box, a badge on an arrow or a border, an arrow through text) is a Diagram issue and must be fixed.
    - Run the **export check script** on the exported canvas. Its cut-label WARN lines are a known tool limit: they are **not** issues and never start a fix round. List them under "Cut labels" in the reply.
    - **Read** the draft and look at the exported diagrams against "The rules people notice most", the final checklist in skills-lab-writing and the diagram checklist in skills-lab-diagrams. These are the things a script can't check: the structure and the flow (one question per section, every paragraph connects to the next), simple English, facts against the research and lab notes, and whether the diagrams are detailed (not an overview).
    - Write the **issue list** in two groups, **Text** and **Diagrams**. For each issue, give where it is, which rule it breaks, and what to change.
@@ -232,11 +242,12 @@ Keep the reply short:
 
 1. **Edit link** of the draft
 2. **Summary** of the tip in 3 lines
-3. **Tested on:** platform, Kubernetes version, date
+3. **Tested on:** platform, Kubernetes version, date (or "not tested (no hands-on)")
 4. **Keywords:** primary and secondary
 5. **Hands-on:** added or not, and why, in one line
 6. **Diagrams:** the Excalidraw canvas link, and the names of the diagrams in it
 7. **Missing icons:** each box you drew because no suitable icon was found (or "none"). The user will add these icons to the library later.
+   **Overlaps:** the overlap check result ("0 FAIL", or each FAIL left after the round limit).
    **Cut labels:** each label the export check script still reports as cut off (or "none"). The editor double-clicks each one to fix it.
 8. **DevOpsCube links used** (or "none")
 9. **Sources checked:** the official URLs

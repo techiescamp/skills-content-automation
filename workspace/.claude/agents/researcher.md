@@ -21,7 +21,9 @@ You are the researcher for the Skills Content Lab.
 
    Never paste sentences from sources.
 7. Write `runs/<slug>/flow.md`, the plan both the writer and the diagram maker follow:
-   - the **question chain** the tip answers, in order (for example: What problem? → What is it? → How does a lookup reach it? → What if it isn't cached? → How do I turn it on? → How do I know it works?)
-   - the **diagrams** the tip needs (see the diagrams skill, section 3, for the types), and for each one its **numbered steps**: what moves from where to where, through which real objects (rules, tables, interfaces, Services), with the IPs, ports and protocols
+   - **for each section, the explanation plan** (writing skill, section 0a): its key idea in one plain sentence; the fix in one sentence a beginner could repeat; the causal chain as short steps ("the DNS IP isn't a real Pod → so the node rewrites it → so the kernel must remember each rewrite → …"); the terms the chain needs (only these); and the terms to leave out of the explanation (put them in the hands-on step or nowhere)
+   - the **question chain** the tip answers, in the fixed section order (intro problem → What is it? → why the problem happens, only if needed → how it works → how to use it). For example: (What problem? → What is it? → How does a lookup reach it? → What if it isn't cached? → How do I turn it on? → How do I know it works?)
+   - the **diagrams** the tip needs (see the diagrams skill, section 3, for the types). For each one: its type, **numbered: yes or no** (yes only for request flows and sequences, or when the order can't be followed without numbers), and its parts in order: what moves from where to where, through which real objects (rules, tables, interfaces, Services), with the IPs, ports and protocols
+   - the intro diagram, if any, is a **simple use-case** diagram (3 to 6 parts, no numbers): the app, what it calls, and where it goes wrong. The detailed problem flow, if the fix needs it, is a separate numbered diagram in the body
    - for each diagram, the parts that are outside the main zone (they go above or below it)
 8. Reply with one short line: the file paths and the production use case you chose.

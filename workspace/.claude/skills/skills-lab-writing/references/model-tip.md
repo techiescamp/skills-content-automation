@@ -15,19 +15,17 @@ In this guide, you will learn what topology spread constraints are, how the sche
 
 Let's start with a real-world problem.
 
-Imagine a **`payments-api`** Deployment with four replicas. It runs on worker nodes in two zones. A zone is a separate data centre in a cloud region, with its own power and network.
+Imagine a **`payments-api`** Deployment with four replicas. It runs on worker nodes in two zones. A zone is a separate data centre, so one zone can fail while the other keeps running.
 
-You expect two replicas in each zone. After a busy week of deploys, though, three of the four replicas sit in **`zone-a`**.
+You expect two replicas in each zone. After a busy week of deploys, though, three of the four sit in **`zone-a`**.
 
-The diagram below shows how the replicas ended up there, and what happens when **`zone-a`** goes down.
+By default, the scheduler treats an even spread as a wish, not a rule. The scheduler is the part of Kubernetes that picks a node for each Pod. So when **`zone-a`** has more room, more Pods land there.
+
+The diagram below shows what happens when **`zone-a`** goes down.
 
 <div class="kg-card kg-callout-card kg-callout-card-grey"><div class="kg-callout-emoji">🖼️</div><div class="kg-callout-text"><strong>Diagram 1 of 2:</strong> The problem. <a href="{{CANVAS_LINK}}">Open the Excalidraw canvas</a> and export frame "1. The Problem: Replicas Pile Up". Replace this box with the image before publishing.</div></div>
 
-It starts when the Deployment asks for four Pods. Then the scheduler picks a node for each one. The scheduler is the part of Kubernetes that decides where each Pod runs.
-
-By default, it only prefers to spread Pods. So other factors such as free space can win, and three Pods land on the roomy nodes in **`zone-a`**.
-
-Everything looks fine until **`zone-a`** fails. One Pod is left to take every payment, and checkouts start to time out.
+Only one replica is left to take every payment, so checkouts start to time out.
 
 *So how do we tell the scheduler that an even spread is a must, not a wish?*
 
@@ -35,21 +33,34 @@ Let's look at the rule that does this, and how to add it.
 
 ## What Are Topology Spread Constraints
 
-A topology spread constraint is a rule that tells the scheduler how evenly to spread matching Pods across zones or nodes. It lives in the Pod spec, under **`topologySpreadConstraints`**.
+A topology spread constraint is a rule that tells the scheduler how evenly to spread matching Pods across zones or nodes. With it, an even spread becomes a must, not a wish.
 
-Think of a school trip with two buses. If the teacher splits the class evenly, a broken bus stops only half the class.
+Think of a school trip with two buses. If the teacher must split the class evenly, a broken bus stops only half the class.
 
 For **`payments-api`**, this means one zone failure takes at most half the replicas. The rule helps most for any Service with several replicas that must survive a [zone or node failure](https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/#motivation).
 
-This rule has three main fields. First, **`topologyKey`** names the node label that groups nodes, such as **`topology.kubernetes.io/zone`**. Each group of nodes with the same label value is called a domain.
+The rule is a few lines in the Pod spec, under **`topologySpreadConstraints`**. Each line answers one question the scheduler must ask.
 
-Next, **`labelSelector`** picks the Pods to count. **`maxSkew`** is the largest gap allowed between the busiest domain and the emptiest one.
+```yaml
+topologySpreadConstraints:
+- topologyKey: topology.kubernetes.io/zone
+  labelSelector:
+    matchLabels:
+      app: payments-api
+  maxSkew: 1
+```
+
+First, **`topologyKey`** says what to spread across. Here it's the zone label on each node, so the scheduler groups nodes by zone.
+
+Then **`labelSelector`** says which Pods to count, so other apps don't change the numbers. Finally, **`maxSkew`** says how uneven is too uneven. With **`1`**, the zones may differ by one Pod at most.
 
 *But how does the scheduler use these numbers when a new Pod arrives?*
 
 ## How the Scheduler Counts Each Zone
 
-With the rule in place, the diagram below follows the fourth **`payments-api`** Pod as the scheduler places it.
+In this section, we watch the scheduler place one new Pod with the rule in place. The key idea: before it picks a zone, it counts Pods and rejects any zone that makes the gap too big.
+
+The diagram below follows the fourth **`payments-api`** Pod.
 
 <div class="kg-card kg-callout-card kg-callout-card-grey"><div class="kg-callout-emoji">🖼️</div><div class="kg-callout-text"><strong>Diagram 2 of 2:</strong> How the scheduler places a Pod. <a href="{{CANVAS_LINK}}">Open the Excalidraw canvas</a> and export frame "2. How the Scheduler Checks maxSkew". Replace this box with the image before publishing.</div></div>
 
@@ -70,6 +81,8 @@ If it's **`ScheduleAnyway`**, the Pod still gets a node, and the scheduler only 
 Now let's give **`payments-api`** the strict rule.
 
 ## Spreading payments-api Across Two Zones
+
+Let's add the rule to **`payments-api`** and check where its Pods land.
 
 You need a cluster with worker nodes in at least two zones. Also, each node needs the **`topology.kubernetes.io/zone`** label, which managed clusters such as EKS set for you.
 
@@ -152,5 +165,5 @@ This is the even split we wanted. If **`zone-a`** fails now, two replicas keep t
 So the next time a zone goes down, **`payments-api`** keeps half its replicas and checkouts keep working. One field in the Pod spec turns the scheduler's wish into a rule, and **`kubectl`** shows the split.
 
 <!-- DIAGRAMS -->
-1. The Problem: Replicas Pile Up (landscape). Steps: 1 Deployment asks for 4 Pods; 2 kube-scheduler scores nodes; 3 three Pods land in zone-a (roomy nodes), one in zone-b; 4 zone-a fails, one Pod left; result card ❌ Checkouts Time Out.
-2. How the Scheduler Checks maxSkew (landscape). Steps: 1 Pending Pod; 2 scheduler reads the constraint (zone, maxSkew 1); 3 counts matching Pods per zone (zone-a 2, zone-b 1); 4 tests each zone (zone-a skew 2 ❌, zone-b skew 0 ✅); 5 binds the Pod to a node in zone-b.
+1. The Problem: Replicas Pile Up (landscape). Simple use-case diagram, numbered: no. Parts: payments-api Deployment; zone-a with three Pods and a ❌ "Zone Down"; zone-b with one Pod; result card ❌ Checkouts Time Out.
+2. How the Scheduler Checks maxSkew (landscape). Request flow, numbered: yes. Steps: 1 Pending Pod; 2 scheduler reads the constraint (zone, maxSkew 1); 3 counts matching Pods per zone (zone-a 2, zone-b 1); 4 tests each zone (zone-a skew 2 ❌, zone-b skew 0 ✅); 5 binds the Pod to a node in zone-b.

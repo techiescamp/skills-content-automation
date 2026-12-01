@@ -132,6 +132,10 @@ for nd in plan.get("nodes", []):
     label = nd.get("label", "")
     if nd.get("icon") and label:
         fail(f"node '{nd['id']}' has an icon and a label: draw the name as a separate text extra with its own width")
+    elif nd.get("shape") == "plain" and label == " ":
+        pass  # an invisible arrow anchor
+    elif nd.get("shape") == "ellipse" and label.isdigit() and w <= 40:
+        pass  # a step badge: one or two digits in a small circle
     elif label:
         need = text_width(label, 20) + 40
         if need > w:
@@ -218,9 +222,23 @@ for nd in plan.get("nodes", []):
     at = nd.get("at") or {}
     if at.get("w") and at.get("h"):
         centres[nd["id"]] = (at["x"] + at["w"] / 2, at["y"] + at["h"] / 2)
+def _helper(i):
+    n = next((n for n in plan["nodes"] if n["id"] == i), {})
+    lab = n.get("label", "")
+    return (n.get("shape") == "plain" and lab == " " and not n.get("icon")) or \
+           (n.get("shape") == "ellipse" and lab.isdigit())
+
+# The drawing tool accepts at most 120 nodes per drawing (all frames together).
+node_total = len(plan.get("nodes", []))
+if node_total > 115:
+    fail(f"the plan has {node_total} nodes: the tool accepts at most 120 per drawing. Use anchors only where the recipe needs them, then simplify frames (merge parts, drop decoration) until it is at most 115")
+elif node_total > 105:
+    warn(f"the plan has {node_total} nodes, close to the tool's limit of 120")
+
 for f in frames:
     parts = [i for i, (cx, cy) in centres.items()
-             if f["x"] <= cx <= f["x"] + f["w"] and f["y"] <= cy <= f["y"] + f["h"]]
+             if f["x"] <= cx <= f["x"] + f["w"] and f["y"] <= cy <= f["y"] + f["h"]
+             and not _helper(i)]  # anchors and step badges are not parts
     labels = [i for i in parts if next((n for n in plan["nodes"] if n["id"] == i), {}).get("shape") == "rectangle"
               and next((n for n in plan["nodes"] if n["id"] == i), {}).get("at", {}).get("h", 99) <= 50]
     count = len(parts) - len(labels)  # zone label boxes don't count
@@ -250,9 +268,43 @@ for i in range(len(segs)):
             warn(f"arrows {e1['from']}->{e1['to']} and {e2['from']}->{e2['to']} may cross: move a part or reroute one")
 
 # ---- edges -------------------------------------------------------------
+nodes_by_id = {n.get("id"): n for n in plan.get("nodes", [])}
+def is_anchor(n):
+    return n.get("shape") == "plain" and n.get("label") == " " and not n.get("icon")
+for n in plan.get("nodes", []):
+    if n.get("shape") == "plain" and not n.get("icon") and (n.get("label") or "") == "":
+        fail(f"node '{n['id']}' is a plain node with an empty label: the tool drops it. Anchors use label ' ' (one space)")
+def side_hit(src, dst, end):
+    """Which side of the box at `end` the straight arrow touches."""
+    (x1, y1), (x2, y2) = centres[src], centres[dst]
+    horiz = abs(x2 - x1) >= abs(y2 - y1)
+    if end == "from":
+        return ("right" if x2 > x1 else "left") if horiz else ("bottom" if y2 > y1 else "top")
+    return ("left" if x2 > x1 else "right") if horiz else ("top" if y2 > y1 else "bottom")
+
 for e in plan.get("edges", []):
+    if e.get("from") not in centres or e.get("to") not in centres:
+        continue
+    straight = e.get("route") == "straight"
+    for end in ("from", "to"):
+        n = nodes_by_id.get(e.get(end))
+        if n is None or is_anchor(n):
+            continue
+        if not straight:
+            warn(f"edge {e['from']}->{e['to']} is not straight and connects to '{n['id']}' directly: check its ends with the overlap script after drawing")
+            continue
+        side = side_hit(e["from"], e["to"], end)
+        at = n["at"]
+        if side in ("left", "top"):
+            fail(f"edge {e['from']}->{e['to']} meets the {side} side of '{n['id']}' directly: the tool ends it inside the box. Put an anchor node there (skill section 5, tested recipe)")
+        else:
+            edge = at["x"] + at["w"] if side == "right" else at["y"] + at["h"]
+            if edge % 20 != 10:
+                fail(f"edge {e['from']}->{e['to']} leaves the {side} side of '{n['id']}' at {edge:g}: put that side at a multiple of 20 plus 10 (for example {int(edge // 20) * 20 + 10}) so the arrow stops 10 px away")
     if e.get("label"):
         fail(f"edge {e['from']}->{e['to']} has a label: it crashes manual layout; use a text extra")
+    if e.get("step") is not None:
+        fail(f"edge {e['from']}->{e['to']} uses step {e['step']}: the tool draws that badge on the arrow. Draw the badge as its own 30 px ellipse node, 15 px beside the line (skill section 5, tested recipe)")
     if e.get("width", 1) != 1:
         fail(f"edge {e['from']}->{e['to']} has width {e['width']}: all lines are width 1")
 

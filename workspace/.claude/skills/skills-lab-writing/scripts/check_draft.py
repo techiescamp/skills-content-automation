@@ -265,7 +265,7 @@ for kind, content, n in blocks:
         need_definition = False
         first_sentence = re.split(r"(?<=[.!?])\s+", plain(no_code).strip())[0]
         if not re.search(r"\b(is|are) (a|an)\b", first_sentence):
-            warn(n, "the first section should open with a plain definition: '<Name> is a <kind of thing> that <does what>.'")
+            fail(n, "the 'What Is' section must open with a plain definition: '<Name> is a <kind of thing> that <does what>.'")
     if first_para is None:
         first_para = low
         if "you will learn" not in low:
@@ -311,7 +311,26 @@ for kind, content, n in blocks:
             fail(n, f"'{m.group(0).strip()}': don't number the walk-through. Follow the diagram's order as a story ('First…', 'From there…', 'Once…'), naming each part as the request reaches it")
 
 grey = [i for i, b in enumerate(blocks) if b[0] == "callout" and "kg-callout-card-grey" in b[1]]
+first_head = next((k for k, b in enumerate(blocks) if b[0] == "head"), len(blocks))
+
+# The first section is always "What Is <Name>", right after the intro.
+heads = [(b[1], b[2]) for b in blocks if b[0] == "head"]
+if heads:
+    h1_text = re.sub(r"^#+\s*", "", heads[0][0]).strip()
+    if not re.match(r"(what is|what are)\b", h1_text, re.I):
+        fail(heads[0][1], f"the first section is '{h1_text}': it must be 'What Is <Name>' (or 'What Are …'), right after the intro, with the definition as its first sentence. A problem-detail section comes after it")
+intro_first = next((plain(b[1]) for b in blocks[:first_head] if b[0] == "para"), "")
+if not re.search(r"you will learn what\b.+\b(is|are)\b", intro_first, re.I):
+    fail(0, "the first sentence must say what the reader will learn, starting with what it is: 'In this guide, you will learn what <Name> is, how it works, and …'")
+
+# The intro is a simple use case, not the full workflow.
+intro_words = sum(len(strip_code_spans(plain(b[1])).split()) for b in blocks[:first_head] if b[0] == "para")
+if intro_words > 180:
+    fail(0, f"the intro has {intro_words} words: keep it a simple use case of at most about 180 words. Move rules, tables and packet paths into the body")
+
 for i in grey:
+    if i < first_head:
+        continue  # the intro diagram needs only one or two plain sentences
     m = re.search(r'frame\s+"([^"]+)"', blocks[i][1])
     frame = m.group(1) if m else "this diagram"
     explained = 0
@@ -326,6 +345,48 @@ for i in grey:
         explained += 1
     if explained < 2:
         fail(blocks[i][2], f"diagram \"{frame}\" is not walked through: after the callout, explain what it shows in its order, as a story, in at least two paragraphs")
+
+# ---- T08: every H2 after "What Is" opens with a brief of the section ------
+OPENER = re.compile(r"\b(in this section|this section|let's|let us|we will|we'll|here,? we|now we|next, we|first, we)\b", re.I)
+h2_idx = [i for i, b in enumerate(blocks) if b[0] == "head" and re.match(r"^##\s", b[1])]
+for k, i in enumerate(h2_idx):
+    if k == 0:
+        continue  # "What Is": its definition is the opening brief
+    first = next((b for b in blocks[i + 1:] if b[0] in ("para", "code", "callout", "head")), None)
+    title = re.sub(r"^#+\s*", "", blocks[i][1])
+    if first is None or first[0] != "para":
+        fail(blocks[i][2], f"section '{title}' must open with one or two sentences that say what we will do in it, before any diagram or code")
+        continue
+    sentences = re.split(r"(?<=[.!?])\s+", plain(first[1]))
+    if not OPENER.search(" ".join(sentences[:2])):
+        fail(first[2], f"section '{title}' doesn't open with a brief of what we will do. Start with one or two sentences like 'In this section, we …' or 'Let's …'")
+
+# ---- W20: the "What Is" section has one "Think of it like" analogy --------
+if h2_idx:
+    end = h2_idx[1] if len(h2_idx) > 1 else len(blocks)
+    sec = " ".join(plain(b[1]) for b in blocks[h2_idx[0] + 1:end] if b[0] == "para")
+    if not re.search(r"\b(think of (it|a|an|this)|it works like|it.s like|is like a)\b", sec, re.I):
+        fail(blocks[h2_idx[0]][2], "the 'What Is' section needs one short analogy: 'Think of it like …'")
+
+# ---- T13: the closing returns to the story, no recap list -----------------
+last_para = next((b for b in reversed(blocks) if b[0] == "para" and not b[1].startswith("<!--")), None)
+topic = ""
+if h2_idx:
+    m = re.match(r"^##\s*what (?:is|are)\s+(.+?)\s*$", blocks[h2_idx[0]][1], re.I)
+    topic = m.group(1) if m else ""
+if last_para:
+    lp = plain(last_para[1])
+    recap = re.search(r"\b(that's (what|how)\b.*\b(is|works)\b|in short\b|to sum up|to recap|in summary|to summarize)", lp, re.I)
+    if not recap and topic:
+        recap = re.search(r"(^|[.!?]\s+)" + re.escape(topic) + r"\s+(is|are)\b", lp, re.I)
+    if recap:
+        fail(last_para[2], "the closing is a recap. End with one or two sentences that return to the hero app and the event from the intro")
+
+# ---- H04: a check's normal output has no errors ----------------------------
+for kind, content, n in blocks:
+    if kind == "code" and content[0] in ("text", "console", "output", ""):
+        if re.search(r"NXDOMAIN|exit code [1-9]|command terminated|Error from server|error:", content[1], re.I):
+            warn(n, "this output shows errors. Pick a check whose normal output has no errors (for example, a fully qualified name ending in a dot for nslookup), unless the error is the point")
 
 # ---- whole-draft checks --------------------------------------------------
 limit = 1100 if hands_on else 1000
