@@ -137,7 +137,9 @@ for nd in plan.get("nodes", []):
     elif nd.get("shape") == "ellipse" and label.isdigit() and w <= 40:
         pass  # a step badge: one or two digits in a small circle
     elif label:
-        need = text_width(label, 20) + 40
+        # The editor keeps about 22 px of padding on each side of a box label,
+        # so a label that fits text_width + 40 can still wrap. Use + 50.
+        need = text_width(label, 20) + 50
         if need > w:
             fail(f"node '{nd['id']}' label \"{label}\" needs about {need:.0f} px but the node is {w} px wide")
     items.append((f"node {nd['id']}", x, y, x + w, y + h))
@@ -324,7 +326,7 @@ for f in frames:
     if zones_in:
         widest = max(z["at"].get("w", 0) for z in zones_in)
         if (bx1 - bx0) > widest + 200:
-            fail(f"frame '{f['name']}': parts beside the main zone make the diagram {bx1 - bx0 - widest:.0f} px wider than the zone: move outside parts (for example CoreDNS Pods, upstream DNS) above or below the zone")
+            fail(f"frame '{f['name']}': parts beside the main zone make the diagram {bx1 - bx0 - widest:.0f} px wider than the zone: move outside parts (for example Pods on other nodes, an external API) above or below the zone")
     if bx1 > f["x"] + f["w"] or by1 > f["y"] + f["h"] or bx0 < f["x"] or by0 < f["y"]:
         fail(f"frame '{f['name']}': something sticks out of the frame")
 

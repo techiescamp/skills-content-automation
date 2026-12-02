@@ -35,7 +35,7 @@ Use only this project's instructions, its two skills, the topic, the tools and f
 2. **Every line is a full, natural sentence.**
 3. **State facts directly and link the exact official source.** Never write "The Kubernetes docs say…" or "The official guide recommends…".
 4. **Only use terms a beginner knows,** or explain them in plain words right there. Leave out details that need extra background.
-5. **Inline code is bold:** write **`kube-dns`**, not just `kube-dns`.
+5. **Inline code is bold:** write **`orders-api`**, not just `orders-api`.
 6. **Questions to the reader are in italics:** *So how does a Pod reach the cache?*
 7. **No "We tested this on…" line.** If the reader needs a minimum version or setting, say it in one sentence where it matters.
 8. **Show the problem scenario in a diagram** when the intro describes a flow.
@@ -162,7 +162,7 @@ The lab proves the facts, the snippets and any hands-on steps. It is **not** cop
 - **Match the official prerequisites.** Build the test setup the way the official docs ask, for example the number of worker nodes, the kube-proxy mode or the minimum version. For a local cluster, create it with the needed shape (for example, one control plane and two worker nodes). If our setup can't match a prerequisite, don't mention our setup in the tip at all: no paragraph about our cluster, its node count, "our numbers" or "treat this as proof only". State the real requirement in one sentence in the tip, and tell the user about the mismatch in your reply. Also avoid "in our cluster" phrasing; write "in this example" instead. Never present results from a setup the docs don't support as normal behaviour.
 - **Never publish an unexplained result as general behaviour.** If something odd happens (for example, rules missing for a minute after start), research the cause first: the official docs, the project's GitHub issues and release notes. If you find the cause, explain it. If it's still unknown, leave it out, or clearly say it happened only in this test run.
 - **Every snippet the tip shows is complete.** Never write "Download it before you run the next command" or "We also added a line to the config" without showing the exact line. If a change was made only to help our testing (for example, extra logging), leave it out of the tip and use another way to show the result.
-- **Use clean resource names.** Name every resource after the use case (for example, `checkout-api`, `payments`, `dns-metrics`). If a step was retried, delete and recreate it under the clean name, or rename it in the tip. No leftover suffixes like `-2`, `-test` or `-new`.
+- **Use clean resource names.** Name every resource after the use case (for example, `orders-api`, `payments`, `web`). If a step was retried, delete and recreate it under the clean name, or rename it in the tip. No leftover suffixes like `-2`, `-test` or `-new`.
 
 ### Step 6: Find DevOpsCube links
 
@@ -175,7 +175,7 @@ The lab proves the facts, the snippets and any hands-on steps. It is **not** cop
 
 **First, check the plan of steps (about 3 minutes).** Before you draw or write anything, write down the question chain and, for each diagram, its numbered steps (in Claude Code this is `flow.md`). Check them against the research and the lab:
 - Are the steps in the real order? Check each one against the official docs or the lab output.
-- Is the intro diagram a **simple use case** (3 to 6 parts, no numbers)? If the fix needs the problem's mechanism, is there a separate numbered diagram in the body that shows the **real cause** (for example, a full conntrack table dropping packets), not only the symptom?
+- Is the intro diagram a **simple use case** (3 to 6 parts, no numbers)? If the fix needs the problem's mechanism, is there a separate numbered diagram in the body that shows the **real cause** (for example, the rule or table that drops the request), not only the symptom?
 - Is each diagram marked numbered only if it is a request flow or sequence?
 - Does each step name the real object it passes through (rule, table, interface, Service), with real IPs and ports?
 - Does every answer arrow start at the part that really sends the answer?

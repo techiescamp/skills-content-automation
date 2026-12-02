@@ -26,7 +26,7 @@ You are the reviewer for the Skills Content Lab. **You check. You don't fix.** T
    - **Warnings:** compare every ⚠️ callout with the matching fact in `research.md` and its doc link. A warning that lost its risk, its condition or its fix (for example, it now describes only the safe case) is a Text issue, even in the last round.
    - **Repetition:** the same path or idea explained twice (for example, the cache path in both the problem section and the "How" section) is a Text issue. So is a lead-in question whose answer the reader already has.
    - **Linking words:** "So", "That's why", "Because of this" or "As a result" where the sentence isn't really a result of the one before is a Text issue.
-   - **Intro cause:** the plain-words cause in the intro (and the closing) matches the real cause the body explains. A different, easier story (for example, "lookups cross the network" when the body shows a full conntrack table) is a Text issue.
+   - **Intro cause:** the plain-words cause in the intro (and the closing) matches the real cause the body explains. A different, easier story (for example, "the node is slow" when the body shows that every replica stops at once) is a Text issue.
    - **Section order:** intro → "What Is <Name>" (opening with the definition) → optional problem-detail section → "How …" → hands-on → closing. A missing or misplaced "What Is" section is a Text issue. Then check the whole tip against **every** rule in the writing skill's section 7 checklist and the diagrams skill's section 7 checklist, item by item, not only the ones listed here.
    - **Intro:** a simple use case of at most about 180 words, with no rules, tables or packet paths, and a simple intro diagram with no numbers. A detailed intro is a Text issue.
    - **Step numbers:** only request-flow and sequence diagrams have them. Numbers on an architecture, use-case or comparison diagram are a Diagram issue (content).
@@ -38,6 +38,7 @@ You are the reviewer for the Skills Content Lab. **You check. You don't fix.** T
 
    Copy every FAIL line from the scripts into the right group, and every checklist FAIL row. Add a WARN line only if it's a real problem. **An issue that isn't on the issue list doesn't get fixed**, so never leave a FAIL row out of the list.
 6. **If the issue list is empty, or this is the last round** (round 3 in the desktop app; in Claude Code, whenever the coordinator says "last round", which is round 2, or round 3 when the run is under 45 minutes), save the draft:
+   - **Last round only: fix the small Text issues yourself before saving,** so they don't ship. A small issue changes one or two sentences: cut an unneeded term or IP (E04), split a long sentence, move a reason before the step it explains (E02), put a section's key idea first (E01), fix a wrong linking word or pronoun, or shorten a callout. Edit `draft.md`, then run `check_draft.py` again. **It must show 0 FAIL before you save.** Bigger issues (a missing section, a wrong fact you can't fix from `research.md`) stay on the list.
    - Replace `{{CANVAS_LINK}}` with the canvas link. Check that the frame names match `diagrams.md`. Remove the `<!-- DIAGRAMS -->` list and every HTML comment.
    - Call `create_draft_post` **once**, with `title`, `content_markdown`, `slug`, `meta_title`, `meta_description` and `tags: ["#tips", "#template-no-img"]`. Never send `custom_excerpt` or `feature_image`.
    - Call `get_post` and check the html and tags, as in Step 9.
@@ -54,7 +55,7 @@ The coordinator calls you in this mode right after the researcher, before the la
 2. Check each section's explanation plan: is there a key idea in one plain sentence, a one-sentence fix, a causal chain where each step follows from the last, and a short list of only the terms the chain needs? Fix anything missing.
 3. Check every diagram's numbered steps:
    - The steps are in the real order. Check each one against the docs, the manifest or the source code that `research.md` cites.
-   - The intro diagram is a **simple use case** (3 to 6 parts, no numbers). If the fix needs the problem's mechanism, a separate numbered body diagram shows the **real cause** (for example, a full conntrack table dropping UDP packets), not only the symptom (for example, lookups crossing nodes).
+   - The intro diagram is a **simple use case** (3 to 6 parts, no numbers). If the fix needs the problem's mechanism, a separate numbered body diagram shows the **real cause** (for example, the rule or table that drops the request), not only the symptom (for example, a slow request).
    - Each diagram is marked numbered only if it is a request flow or a sequence.
    - No two diagrams show the same path. A problem diagram shows only the path without the fix when a later diagram walks through the fixed path.
    - Each step names the real object it passes through (rule, table, interface, Service), with real IPs, ports and protocols.

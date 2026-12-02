@@ -7,6 +7,8 @@ description: Writing, format and final-check rules for Skills Content Lab tip dr
 
 These rules turn the research and lab results into a tip. They go with the project instructions (the flow, the top rules and the reply). When rules clash, the priority is: 1. simple English, 2. story flow, 3. everything else.
 
+**All rules in this skill are generic.** They work for any topic. The examples come from different topics (PodDisruptionBudgets, topology spread, Karpenter and others) only to show the shape of a rule. Never copy an example's sentences, names or facts into a tip, even when the tip is on the same topic.
+
 ## 0. Read the model tip first
 
 **`references/model-tip.md`** (in this skill's folder) is a complete tip written to every rule in this skill. It passes the check script with no FAIL and no WARN. It is the target: a beginner can read it from the first sentence to the last without getting lost.
@@ -55,7 +57,7 @@ A tip can follow every rule below and still lose the reader. The test is simple:
 
 ### When to add hands-on
 
-- **Add a hands-on section** when the reader must set up, turn on or check something to get the value of the tip. For example: enabling NodeLocal DNSCache, creating a PodGroup for gang scheduling, or setting up keyless image signing.
+- **Add a hands-on section** when the reader must set up, turn on or check something to get the value of the tip. For example: turning on a cluster add-on, creating a PodGroup for gang scheduling, or setting up keyless image signing.
 - **Skip it** when the tip explains a concept or a difference and a snippet is enough. For example: what CDI is, or client-side vs server-side apply.
 - **If you're not sure,** ask: *Can the reader use this tip without running the steps?* If yes, use snippets only. If no, add the hands-on section.
 - **This is decided at Step 1, before any lab work,** and written in `brief.md` as `hands-on: yes` or `hands-on: no` with a one-line reason. **If the user says "no hands-on" (or "concept only", "no lab"), it is always `no`.** With `no`, there is no lab: no cluster is started and nothing is tested, and the facts come only from the official docs and source code.
@@ -73,61 +75,63 @@ A tip has **3 or 4 H2 sections** (at most 5). **The order is fixed:**
 
 The check script fails a tip whose first section isn't "What Is …" or whose first sentence doesn't start with what the topic is. Pick the other headings to fit the topic.
 
-**Every concept gets one short analogy.** Ask the question, name the real mechanism, explain it point by point, then add one "Think of it like …" sentence. The "What Is" section always has one (for example, "Think of it like a phone number you write down instead of calling reception again."). Use each analogy once, and only if it really matches.
+**Every concept gets one short analogy.** Ask the question, name the real mechanism, explain it point by point, then add one "Think of it like …" sentence. The "What Is" section always has one (for example, "Think of it like a shop rule that two cashiers must always stay at the tills."). Use each analogy once, and only if it really matches.
 
 **Explain each idea once.** The problem-detail section shows only how the problem happens (the path without the fix). The fix's path is explained once, in the "How …" section. Never walk through the same path twice, and never use a "Without vs With" diagram in the problem section when a later diagram walks through the "with" path. A question that leads into a section must ask something the reader doesn't know yet.
 
 1. **Intro.** No heading. Follow this order (it is the editor's own intro style):
-   1. **One sentence on what the reader will learn**, naming the 2 or 3 things the tip delivers, in the order the sections deliver them. For example: "In this guide, you will learn what NodeLocal DNSCache is, how it works in Kubernetes, and how to test it on a Kubernetes cluster."
+   1. **One sentence on what the reader will learn**, naming the 2 or 3 things the tip delivers, in the order the sections deliver them. For example: "In this guide, you will learn what a PodDisruptionBudget is, how it works during a node drain, and how to test it on a Kubernetes cluster."
    2. **A one-line bridge into the scenario:** "Let's start with a real-world problem."
    3. **The real problem, told as a short story** in 2 to 4 short paragraphs, with a linking word in almost every sentence ("So", "Because of this", "As a result", "This becomes a problem when…").
-   4. **One sentence that introduces the diagram** ("The diagram below shows how a lookup from **`checkout-api`** leaves its node to reach a CoreDNS Pod on another node."), then the diagram callout.
-   **The cause in the intro is the real cause, said simply.** It must match what the body later explains, never a different, easier story. For example, if the body shows that a full connection table drops lookups, the intro says "the busy node can't keep track of every lookup, so it drops some", not "the lookups cross the network".
-   4a. **After the callout, at most one or two plain sentences** about what the picture shows ("Each lookup leaves the node, and under heavy load some never come back."). No walk-through of rules, tables or packets here.
+   4. **One sentence that introduces the diagram** ("The diagram below shows how a node drain stops every **`orders-api`** Pod at once."), then the diagram callout.
+   **The cause in the intro is the real cause, said simply.** It must match what the body later explains, never a different, easier story. For example, if the body shows that a drain removes every replica at the same time, the intro says "the upgrade stops all copies of the app at once", not "the node is slow".
+   4a. **After the callout, at most one or two plain sentences** about what the picture shows ("All three Pods stop before any new one is ready."). No walk-through of rules, tables or packets here.
 
    **The intro is a simple use case, not the full workflow.** It tells who is affected, what they do and what goes wrong, in words a beginner knows. The intro diagram is a **simple use-case diagram** (3 to 6 parts, no numbers). The detailed flow of the problem (rules, tables, packets) goes in the body, **after the "What Is" section**: in its own section or at the start of the "how it works" section, with its own numbered diagram, and only if the reader needs it to understand the fix. The whole intro is **at most about 180 words**; the check script fails a longer one.
-   5. **The italic question** the tip answers ("*So can the node answer repeated lookups itself?*").
-   6. **A transition into the first section:** "Let's look at how NodeLocal DNSCache does this, and how to set it up."
+   5. **The italic question** the tip answers ("*So can we tell Kubernetes to keep some Pods running during a drain?*").
+   6. **A transition into the first section:** "Let's look at how a PodDisruptionBudget does this, and how to set it up."
 
    This is a complete example of the intro (each line is a paragraph):
 
-   > In this guide, you will learn what NodeLocal DNSCache is, how it works in Kubernetes, and how to test it on a Kubernetes cluster.
+   > In this guide, you will learn what a PodDisruptionBudget is, how it works during a node drain, and how to test it on a Kubernetes cluster.
    >
    > Let's start with a real-world problem.
    >
-   > Let's say a **`checkout-api`** app calls a **`payments`** Service on every request. Before each call, the app needs the Service's IP. So it asks the cluster's DNS server, CoreDNS.
+   > Let's say an **`orders-api`** Deployment runs three replicas, and all three sit on the same node. Every order in the shop goes through these Pods.
    >
-   > The CoreDNS Pods can run on a different node. Because of this, every lookup may cross the network.
+   > One night, the team upgrades that node. So they drain it, and the drain stops all three Pods at the same time.
    >
-   > This becomes a problem on a busy node. Some of these lookups get dropped on the way, and the app waits and retries. As a result, one lookup can take [up to 30 seconds](https://kubernetes.io/docs/tasks/administer-cluster/nodelocaldns/#:~:text=up%20to%2030s), and the checkout request hangs for that whole time.
+   > As a result, no copy of the app is left to take orders until new Pods start on other nodes. For that time, every checkout fails.
    >
-   > The diagram below shows how a lookup from **`checkout-api`** leaves its node to reach a CoreDNS Pod on another node.
+   > The diagram below shows how the drain stops every **`orders-api`** Pod at once.
    >
    > (diagram callout)
    >
-   > *So can the node answer repeated lookups itself?*
+   > *So can we tell Kubernetes to keep some Pods running during a drain?*
    >
-   > Let's look at how NodeLocal DNSCache does this, and how to set it up.
+   > Let's look at how a PodDisruptionBudget does this, and how to set it up.
+
+   This example is about a different topic on purpose. Copy its shape (who, what goes wrong, what the user feels, one question), never its sentences.
 
    More rules for the intro:
-   - Keep the intro on the problem only. **Describe the problem by what the user sees** (a slow checkout, a lookup that hangs), and use **at most two technical terms** in the whole intro. The full mechanism (DNAT, conntrack races) belongs in "How it works", not in the intro.
-     - Wrong: "The DNAT step, which rewrites the Service IP to a Pod IP, can also hit conntrack races. In a race, two packets update the same conntrack entry at the same moment, and one of them is dropped."
-     - Right: "On a busy node, the kernel has to track every one of these lookups. Under heavy load, some lookups get dropped, and the app waits for a retry. One lookup can then take [up to 30 seconds](…), and the checkout request hangs."
-   - **If the problem is a flow or a scenario** (for example, a DNS query crossing nodes and conntrack), add a **simple use-case diagram** right after the problem paragraphs: the app, what it calls, and a ❌ where it goes wrong, with no numbers and no rule tables. The reader should see the problem, not study it. The detailed problem flow, if needed, belongs in the body.
+   - Keep the intro on the problem only. **Describe the problem by what the user sees** (a slow checkout, a lookup that hangs), and use **at most two technical terms** in the whole intro. The full mechanism (for example, API calls, rules or kernel tables) belongs in "How it works", not in the intro.
+     - Wrong: "The drain calls the Eviction API for each Pod. With no budget, the API server accepts every eviction, and the ReplicaSet controller can't replace the Pods fast enough."
+     - Right: "The drain stops all three Pods at the same time. So no copy of the app is left to take orders, and checkouts fail until new Pods start."
+   - **If the problem is a flow or a scenario** (for example, a request crossing nodes, or a drain stopping Pods), add a **simple use-case diagram** right after the problem paragraphs: the app, what it calls, and a ❌ where it goes wrong, with no numbers and no rule tables. The reader should see the problem, not study it. The detailed problem flow, if needed, belongs in the body.
    - Use only words a beginner knows in the intro. Leave out options and details that need extra background (for example, `ndots:5`). If such a detail matters, explain it later in plain words, or leave it out.
 2. **Concept** (`##`): what it is, in 1 to 3 short paragraphs. Use this pattern:
-   1. **A plain definition as the very first sentence of the section,** in this form: "**[Name] is a [kind of thing] that [does what].**" For example: "NodeLocal DNSCache is a Kubernetes add-on that runs a small DNS cache on every node." Not how it's deployed, and not what it "puts" or "adds".
-      - If the kind of thing is a word a beginner may not know, define it in the next sentence: "A DNS cache is a store of recent answers."
+   1. **A plain definition as the very first sentence of the section,** in this form: "**[Name] is a [kind of thing] that [does what].**" For example: "A PodDisruptionBudget is a Kubernetes object that limits how many Pods of an app can be down at the same time." Not how it's deployed, and not what it "puts" or "adds".
+      - If the kind of thing is a word a beginner may not know, define it in the next sentence: "A Kubernetes object is a record in the cluster that describes what you want."
    2. **Why that helps,** tied back to the problem in the intro.
    3. **What it is made of,** only after 1 and 2.
-   4. **When it's worth using,** in one or two sentences from the official docs (for example, busy clusters with many DNS lookups, or apps that suffer from DNS timeouts). Readers need this to decide if the tip is for them.
-   - Wrong (no definition): "NodeLocal DNSCache puts a small DNS cache on every node. A cache keeps recent answers…"
-   - Wrong (starts with how it's deployed): "NodeLocal DNSCache is a DaemonSet that runs one node-local-dns Pod on each node."
-   - Right: "NodeLocal DNSCache is a Kubernetes add-on that runs a small DNS cache on every node. A DNS cache is a store of recent answers. When a Pod asks for a name it asked before, the cache answers right away." Then the analogy, then why it helps, then when it's worth using, then "Behind the scenes, the add-on is a DaemonSet…".
+   4. **When it's worth using,** in one or two sentences from the official docs (for example, apps that must stay up during node upgrades). Readers need this to decide if the tip is for them.
+   - Wrong (no definition): "A PodDisruptionBudget keeps some Pods running during a drain…"
+   - Wrong (starts with how it's written): "A PodDisruptionBudget is a YAML file with a selector and a minAvailable field."
+   - Right: "A PodDisruptionBudget is a Kubernetes object that limits how many Pods of an app can be down at the same time. When a drain tries to stop one Pod too many, Kubernetes makes it wait." Then the analogy, then why it helps, then when it's worth using, then what it is made of.
    - **Anywhere else in the tip, the reader must never wonder "what is this?"** Every new term gets a short "is" sentence the first time it appears.
-3. **How it works** (`##`): the core flow in simple terms, told as connected sentences. Don't write arrow chains like `Pod → kube-dns IP → CoreDNS` in the text; the diagram shows the flow. Put the **diagram** right after the flow is introduced, **within the first two or three paragraphs of the section**, then explain each step in sentences that follow one another, in the same order as the numbered steps in the diagram. Never put the diagram after the whole explanation; the reader needs the picture while reading the steps.
-4. **Using it** (`##`, for example "Configuring Sync Waves"): the key snippets (section 2), each explained in plain words. **Or, when the topic needs it, a hands-on section** (`##`, for example "Enabling NodeLocal DNSCache"): the short tested steps (section 2).
-   - **Options the tip doesn't cover** (for example, IPVS mode) go in **one sentence at the start of the "Using it" or hands-on section**, or in a 💡 callout. Never put them in the intro or the concept part, where they break the story. For example: "NodeLocal DNSCache also works with IPVS mode, but that needs a kubelet change, so this tip uses iptables mode, the default." Don't use a list for this, and never write "We did not test it".
+3. **How it works** (`##`): the core flow in simple terms, told as connected sentences. Don't write arrow chains like `Client → Service IP → Pod` in the text; the diagram shows the flow. Put the **diagram** right after the flow is introduced, **within the first two or three paragraphs of the section**, then explain each step in sentences that follow one another, in the same order as the numbered steps in the diagram. Never put the diagram after the whole explanation; the reader needs the picture while reading the steps.
+4. **Using it** (`##`, for example "Configuring Sync Waves"): the key snippets (section 2), each explained in plain words. **Or, when the topic needs it, a hands-on section** (`##`, for example "Testing A PodDisruptionBudget"): the short tested steps (section 2).
+   - **Options the tip doesn't cover** (for example, another mode or another cloud) go in **one sentence at the start of the "Using it" or hands-on section**, or in a 💡 callout. Never put them in the intro or the concept part, where they break the story. For example: "Karpenter also runs on Azure, but that needs a different provider, so this tip uses Amazon EKS." Don't use a list for this, and never write "We did not test it".
 5. **Important behavior** (`##`, optional): one or two things the reader must know, such as a default, a limit or a common mistake. Often a ⚠️ callout is enough instead of a section.
    - **Never add a separate "Production" section** (like "X in Production"). Production use comes from the running example and the scenarios, all through the tip. Put each production point (failure, scale, upgrades, limits) where it belongs in the flow.
 6. **Closing:** one or two short sentences that sum up the concept and **tie back to the promise in the first sentence of the intro** (what it is, how it works, how you tested it). No heading. For example: "In simple terms, Sync Waves let you decide which resources Argo CD applies first, second and third."
@@ -172,7 +176,7 @@ Never add "Key Takeaways", "Final Thoughts", "Conclusion", FAQ, an intro like "H
 - **Snippets, not steps.** Show only the snippets that make the idea concrete: the key manifest part, the one setting that turns the feature on, or the one command that proves it works.
 - Show only the fields that matter, for example the `metadata.annotations` part of a Deployment, not the full manifest.
 - Show an output only when it is the proof the reader needs (for example, the line that shows the cache answered the query).
-- **No prerequisites section.** If a minimum version or setting matters, say it in one sentence where it matters, or in a ⚠️ callout. For example: "NodeLocal DNSCache needs [at least two worker nodes](https://kubernetes.io/docs/tasks/administer-cluster/nodelocaldns/#before-you-begin) to be useful."
+- **No prerequisites section.** If a minimum version or setting matters, say it in one sentence where it matters, or in a ⚠️ callout. For example: "Topology spread constraints need [nodes in at least two zones](https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/) to be useful."
 - If the reader may want the full steps, link a DevOpsCube guide or the official task page instead of adding them.
 
 ### Hands-on section (only when needed)
@@ -180,14 +184,14 @@ Never add "Key Takeaways", "Final Thoughts", "Conclusion", FAQ, an intro like "H
 It replaces the "Using it" section.
 
 - **Keep it short:** only the steps the reader needs to make it work and to see that it works.
-- **Start with one prerequisites sentence**, not a list or a section about our setup. For example: "To follow along, you need a Kubernetes cluster (v1.34 or later) with at least two worker nodes, and kube-proxy in iptables mode." For EKS or DOKS: "You need an Amazon EKS cluster (1.34 or later)…" or "You need a DigitalOcean Kubernetes (DOKS) cluster…".
-- **Keep the running example as small as the point needs.** Create only the objects the reader needs to see the feature work. For example, a DNS lookup of a Service needs only the Service, not a backend Deployment behind it. One small client Deployment is enough to make traffic.
-- **Warn about a wait before the reader hits it.** If a step only works after a delay (for example, the cache adds its rules about a minute after it starts), say so before the check, in one sentence: "Wait about a minute before the next step, because…". Never show a working output first and explain the wait afterwards; the reader runs the command right away and sees nothing.
+- **Start with one prerequisites sentence**, not a list or a section about our setup. For example: "To follow along, you need a Kubernetes cluster (v1.34 or later) with at least two worker nodes." For EKS or DOKS: "You need an Amazon EKS cluster (1.34 or later)…" or "You need a DigitalOcean Kubernetes (DOKS) cluster…".
+- **Keep the running example as small as the point needs.** Create only the objects the reader needs to see the feature work. For example, testing a PodDisruptionBudget needs only one small Deployment and the budget, not a full app stack.
+- **Warn about a wait before the reader hits it.** If a step only works after a delay (for example, a controller that applies changes once a minute), say so before the check, in one sentence: "Wait about a minute before the next step, because…". Never show a working output first and explain the wait afterwards; the reader runs the command right away and sees nothing.
 - **Pin downloads to a release tag or a commit,** not `master` or `main`, so the steps keep working when the file changes upstream. Use the same version the lab used.
 - **Use the simplest check.** Prefer one built-in `kubectl` command (for example `kubectl get --raw` through the API server proxy, `kubectl logs` or `kubectl exec`) over a helper Pod with sleeps and loops. Use a helper Pod only if no simple command worked in the lab.
 - Make the steps reproducible, one by one: deploy the running example first, then the command that shows it works.
-- **Never hardcode values from our lab** that differ on the reader's cluster, such as Pod names with random suffixes, node names or ClusterIPs. **Set them with a command**, so the reader doesn't have to read an output and type a value. For example, `coredns=$(kubectl get svc kube-dns -n kube-system -o jsonpath='{.spec.clusterIP}')`. To find the Pod on the same node as another Pod, use `NODE=$(kubectl get pod checkout-client -n checkout -o jsonpath='{.spec.nodeName}')` and then `kubectl get pods -n kube-system -l k8s-app=node-local-dns --field-selector spec.nodeName=$NODE -o name`. Use a placeholder like `<node-local-dns-pod>` only if no command worked in the lab.
-- **An output must not contradict the prerequisites.** For example, if the tip needs two nodes, don't show a Pod list with only one cache Pod. Show only the lines that prove the point.
+- **Never hardcode values from our lab** that differ on the reader's cluster, such as Pod names with random suffixes, node names or ClusterIPs. **Set them with a command**, so the reader doesn't have to read an output and type a value. For example, `svc_ip=$(kubectl get svc <service> -n <namespace> -o jsonpath='{.spec.clusterIP}')`. To find the Pod on the same node as another Pod, use `NODE=$(kubectl get pod <client> -n <namespace> -o jsonpath='{.spec.nodeName}')` and then `kubectl get pods -n <namespace> -l <label> --field-selector spec.nodeName=$NODE -o name`. Use a placeholder like `<pod-name>` only if no command worked in the lab.
+- **An output must not contradict the prerequisites.** For example, if the tip needs two nodes, don't show an output from a one-node cluster. Show only the lines that prove the point.
 - **Before every output,** add one line saying what the output shows. **After it,** explain what it means.
 - **Leave out checks the reader can skip:** reading a config value with a known default, listing placeholders, "created" outputs, or a second check that proves the same thing.
 
@@ -216,11 +220,10 @@ It replaces the "Using it" section.
 - **No cramped lines.** Split a long command over several lines with `\`, one option or one expression per line. Keep every line under about 100 characters; only a long URL may be longer, on its own line. For example:
 
   ```bash
-  sed -i \
-    -e "s/__PILLAR__LOCAL__DNS__/169.254.20.10/g" \
-    -e "s/__PILLAR__DNS__DOMAIN__/cluster.local/g" \
-    -e "s/__PILLAR__DNS__SERVER__/$coredns/g" \
-    nodelocaldns.yaml
+  kubectl run client \
+    --image=busybox:1.37 \
+    --restart=Never \
+    -- sleep 3600
   ```
 - **The hands-on rhythm** for every step: a sentence on why → the command block → one line on what the output shows → the output → what to notice in it. When something odd or surprising shows up in the output, point it out ("Notice that…").
 - **Create resources with `kubectl apply -f - <<EOF`.** Put the manifest inside the command, in one `bash` code block, so the reader can copy and run it in one go:
@@ -261,7 +264,7 @@ Write each callout as **one line of HTML** inside the Markdown, with a blank lin
 
 **⚠️ Caveat** (yellow): defaults, opt-in settings, limits and common traps.
 
-**A ⚠️ callout keeps the full warning from the official docs:** what goes wrong, when it happens, and what to do about it, with a link to the exact doc section. Never shorten it to the safe case or a reassurance. For example, for NodeLocal DNSCache the docs warn that an OOMKilled `node-local-dns` container leaves its packet rules behind, so lookups on that node fail until it restarts. Saying "when the Pod stops, its rules are removed" drops the risk and is wrong for the case the reader needs to know. Fix rounds and word cuts never weaken a warning.
+**A ⚠️ callout keeps the full warning from the official docs:** what goes wrong, when it happens, and what to do about it, with a link to the exact doc section. Never shorten it to the safe case or a reassurance. For example, if the docs warn that a crashed agent leaves its rules behind and traffic on that node fails until it restarts, then "when the Pod stops, its rules are removed" drops the risk and is wrong for the case the reader needs to know. Fix rounds and word cuts never weaken a warning.
 
 ```html
 <div class="kg-card kg-callout-card kg-callout-card-yellow"><div class="kg-callout-emoji">⚠️</div><div class="kg-callout-text"><strong>Default:</strong> iptables is still the default mode. Set <code>mode: nftables</code> to switch.</div></div>
@@ -288,8 +291,8 @@ Put each diagram right after the part of the text it explains. There is no fixed
 - **Follow the request like a guide.** Name the part it reaches, say what that part does, and link each sentence to the one before ("First…", "From there…", "On its way…", "Once…", "By the time…", "That's when…").
 - **A numbered diagram keeps its numbers** for readers who look at the picture. The text matches them by order and by the names of the parts, not by number. A diagram without numbers (architecture, comparison) is walked through in its natural reading order: the way the request goes, or left to right, top to bottom.
 - **The intro diagram is the exception:** one or two plain sentences after it are enough (see "Structure", item 1).
-- Wrong: "In step 2, a NOTRACK rule in the raw table matches the packet. In step 3, the packet skips the nat table."
-- Right: "The packet first meets the raw table. A NOTRACK rule there tells the kernel not to track it, so it slips past kube-proxy's rules in the nat table."
+- Wrong: "In step 2, the drain calls the Eviction API. In step 3, the API server checks the budget."
+- Right: "First, the drain asks the API server to stop one Pod. Before it agrees, the API server checks the budget, so the drain waits if too few Pods would be left."
 
 The check script fails any "step 1"-style phrase in the prose, and a body diagram callout with fewer than two explaining paragraphs after it.
 
@@ -297,11 +300,11 @@ The check script fails any "step 1"-style phrase in the prose, and a body diagra
 
 - 1 to 3 checked DevOpsCube links (from Step 6), on the keyword, inline, each URL used once.
 - Official doc links go in a 💡 callout for further reading, or inline where a fact needs a source.
-- **State the fact, and link the proof.** Never write "The Kubernetes docs say…", "The official guide recommends…", "According to the docs…" or "As per the blog…". Write the fact as a plain statement and put the link on the fact itself, pointing to the **exact place** in the page: a section anchor (`…/nodelocaldns/#motivation`) or, if there is no anchor, a text fragment (`…/nodelocaldns/#:~:text=up%20to%2030s`).
-  - Wrong: "The Kubernetes docs say these timeouts can reach 30 seconds."
-  - Right: "These retries can make one lookup take [up to 30 seconds](https://kubernetes.io/docs/tasks/administer-cluster/nodelocaldns/#motivation)."
+- **State the fact, and link the proof.** Never write "The Kubernetes docs say…", "The official guide recommends…", "According to the docs…" or "As per the blog…". Write the fact as a plain statement and put the link on the fact itself, pointing to the **exact place** in the page: a section anchor (`…/page/#section-name`) or, if there is no anchor, a text fragment (`…/page/#:~:text=exact%20words`).
+  - Wrong: "The Kubernetes docs say a drain respects PodDisruptionBudgets."
+  - Right: "A drain [respects PodDisruptionBudgets](https://kubernetes.io/docs/tasks/administer-cluster/safely-drain-node/)."
   - Wrong: "The official guide recommends at least two worker nodes."
-  - Right: "You need a cluster with [at least two worker nodes](https://kubernetes.io/docs/tasks/administer-cluster/nodelocaldns/#before-you-begin)."
+  - Right: "You need a cluster with [at least two worker nodes](<the official page>#before-you-begin)."
 - Check that every anchor or text fragment really jumps to the right place before you use it.
 - No links to competing blogs.
 
@@ -371,11 +374,11 @@ What not to take: emojis in the text, jokes, exclamation marks, long sentences w
 
 The reader must never lose the thread, from the first sentence to the last.
 
-- **Plan the thread before writing.** In the HTML comment at the top of `draft.md`, write the chain of questions the tip answers, in order. For example: "What problem? → What is NodeLocal DNSCache? → How does a lookup reach it? → What if the answer isn't cached? → How do I turn it on? → How do I know it works? → What can go wrong?" Each H2 answers one link of this chain, in this order, and every promise in the intro's first sentence is one link.
+- **Plan the thread before writing.** In the HTML comment at the top of `draft.md`, write the chain of questions the tip answers, in order. For example: "What problem? → What is a PodDisruptionBudget? → How does a drain check it? → What if no Pod may be stopped? → How do I set it up? → How do I know it works? → What can go wrong?" Each H2 answers one link of this chain, in this order, and every promise in the intro's first sentence is one link.
 - **Every section ends by handing over to the next,** and the next section's first sentence picks it up. Read each pair of section end and section start together: they must sound like one conversation.
 - **Inside a paragraph, every sentence links to the one before it.** Use a linking word (so, because, but, then, that's why, this means, as a result) or pick up the last sentence's subject. Short sentences are fine, but they must follow from each other.
-  - Wrong: "CoreDNS sits behind a Service named kube-dns. Every Pod sends its lookups to that Service's IP, its ClusterIP. In this example, that IP is 10.96.0.10."
-  - Right: "CoreDNS sits behind a Service named **`kube-dns`**. So every Pod sends its lookups to that Service's IP, which is **`10.96.0.10`** in this example. Because of this, the cache can take over by answering on the same IP."
+  - Wrong: "The orders-api Deployment has three replicas. A drain stops Pods. The node is being upgraded."
+  - Right: "The **`orders-api`** Deployment has three replicas, all on one node. So when that node is drained for an upgrade, all three Pods stop together. Because of this, no copy is left to take orders."
 - **Never jump to a new subject without a bridge.** If the next idea is a new subject, add one sentence that says why we're going there.
 
 ### Simple English (always wins)
@@ -399,10 +402,10 @@ Most readers are not native English speakers. Every sentence must be easy to rea
 15. **Cut filler words:** *very, really, just, simply, basically, actually, quite*.
 16. **Define acronyms on first use**, like "CDI (Container Device Interface)". Also explain each technical term in plain words the first time it appears.
     - **Explain a term in its own short sentence,** before or right after the sentence that uses it. Never squeeze a definition into the middle of a long sentence with "which is…" or "which means…".
-      - Wrong: "The cache agent creates a dummy network interface named nodelocaldns, which is a virtual interface that only holds IPs, and adds both IPs to it."
-      - Right: "First, the agent creates a network interface named **`nodelocaldns`**. It's a virtual interface, so it carries no traffic of its own. It only holds the two IPs the agent listens on."
+      - Wrong: "The drain calls the Eviction API, which is an API that removes a Pod only after it checks budgets, for each Pod."
+      - Right: "The drain asks the API server to evict each Pod. An eviction is a careful delete: the API server checks the budget first."
     - **At most two new terms in one paragraph.** If a paragraph needs more, split the idea across paragraphs and connect them.
-    - **Keep every sentence under 25 words.** Put the subject first and the action right after it. Avoid long noun groups such as "iptables rules that kube-proxy writes pick one CoreDNS Pod"; write "kube-proxy writes iptables rules on each node. These rules send the lookup to one CoreDNS Pod."
+    - **Keep every sentence under 25 words.** Put the subject first and the action right after it. Avoid long noun groups such as "the budget-checked Pod eviction request"; write "The drain asks to evict a Pod. The API server checks the budget first."
     - **Don't invent nicknames** like "from here on, we call it the cache agent". Use the official name every time (rule 9).
 17. **Don't make it hard for the reader.** If a detail needs extra background to understand (like a resolver option such as `ndots:5`), either explain it fully in plain words with an example, show it in the "Using it" or hands-on section, or leave it out. Never drop it in one short sentence that leaves the reader confused.
     - Wrong: "The `ndots:5` option makes it worse by turning one lookup into several queries."
@@ -426,19 +429,19 @@ A tip is a short story about one running example. The model tip shows all of the
 - **One running example** goes through the whole tip, called by its exact name (for example, "the `web` Deployment").
 - **Every paragraph leads into the next one.** Use cause and effect: what happens, why it happens, what follows.
 - **A linking word must be true.** "So", "That's why", "Because of this" and "As a result" say the sentence is a result of the one before. Use them only when it really is. A wrong linking word is worse than none: pick up the last sentence's subject instead ("This cache…", "Each copy…").
-  - Wrong: "A DNS cache is a store of recent answers. So it works like a phone number you write down." (the analogy isn't a result of the definition)
-  - Right: "A DNS cache is a store of recent answers. It works like a phone number you write down instead of calling reception again."
+  - Wrong: "A PodDisruptionBudget limits how many Pods can be down at once. So it works like a shop rule." (the analogy isn't a result of the definition)
+  - Right: "A PodDisruptionBudget limits how many Pods can be down at once. It works like a shop rule that two cashiers must always stay at the tills."
 - **Vary the linking words.** No single linking word may start more than 3 sentences in the whole tip ("So…" ten times reads like a machine). Mix "So", "Because of this", "That's why", "Then", "This means", "As a result", or pick up the last sentence's subject instead. The check script warns when a word starts more than 3 sentences.
 - **The first sentence of every paragraph links to the paragraph before it.** Use a linking word ("So", "But", "Because of this", "Then", "That's why", "Now"), or pick up the idea the last paragraph ended on. A paragraph that starts with a new subject and no link reads like a list of facts.
-  - Wrong: three paragraphs that start "If the cache has no answer…", "To reach CoreDNS…", "Names outside the cluster…".
-  - Right: "But what if the cache doesn't have the answer yet? Then it asks CoreDNS. Because the **`kube-dns`** IP now points to the cache itself, it uses a second Service, **`kube-dns-upstream`**, to reach CoreDNS…"
+  - Wrong: three paragraphs that start "If no Pod may be stopped…", "To retry…", "Pods outside the budget…".
+  - Right: "But what if the budget allows no more stops? Then the drain waits and asks again. Because the budget counts only ready Pods, the drain goes on once a new Pod on another node is ready…"
 - **End a section with the question the next section answers** sometimes, not in every section. For example: "So how does Argo CD know which resource to apply first?"
-- **One question per section.** Each section answers one question, the one the section before it raised, and nothing else. Side facts go where the reader needs them, not in the middle of an explanation. For example, how long cached answers live, or why TCP clears conntrack faster, belong in "Important behavior" or a ⚠️ callout, not between "what it is" and "how Pods reach it".
+- **One question per section.** Each section answers one question, the one the section before it raised, and nothing else. Side facts go where the reader needs them, not in the middle of an explanation. For example, how often a controller retries, or a default timeout, belong in "Important behavior" or a ⚠️ callout, not between "what it is" and "how Pods reach it".
 - **Connect sections** with short transitions. For example: "Now that we know how the waves work, let's test them."
 - **Start from the problem, not a definition.**
   - Avoid: "Readiness probes are mechanisms used to determine…"
   - Use: "Let's say you deploy a Java application. The container starts, but the app needs another 20 seconds to connect to the database…"
-- **For each concept:** 1. ask the question, 2. name the real mechanism, 3. explain it point by point, 4. add one short "Think of it like…" analogy if it helps, and carry the same analogy through the tip.
+- **For each concept:** 1. ask the question, 2. name the real mechanism, 3. explain it point by point, 4. add one short "Think of it like…" analogy (every concept gets one, see "Every concept gets one short analogy"), and use each analogy only once.
 - **Name the reader's likely confusion** and answer it. For example: "You might ask: I created the rule, so why doesn't traffic reach the Pod?"
 - **Show the impact on users,** not only the technical state. For example: "Requests to this Pod keep timing out."
 - **End a decision with a rule of thumb** when it fits.
@@ -446,10 +449,10 @@ A tip is a short story about one running example. The model tip shows all of the
 - **Bold only key terms or key points.** Never bold a few words in the middle of a sentence.
 - Use paragraphs for connected explanations. Use lists only for steps, options, checks or real comparisons.
 - **When you use a list, it must still read as one story.** Each item is a full sentence, and each item follows from the one before it, with linking words like "First", "Then", "Because of this", "Finally". Introduce the list with a full sentence, not a fragment ending in a colon after a robot-style line.
-  - Wrong: "The agent can answer on the kube-dns IP because of three things it sets up:" followed by three unrelated bullets.
-  - Right: "To catch these queries, the agent first adds a small network interface with a link-local IP. Then it listens on that IP and on the **`kube-dns`** IP, so Pods don't need any change. Finally, it adds iptables rules that let these packets skip conntrack, so they reach the agent instead of a CoreDNS Pod."
-- **Inline code is always bold:** write `**`kube-dns`**` so it renders as **`kube-dns`**. This applies to every command name, field, file, IP and resource name in the text (not to code blocks).
-- **Questions to the reader are in italics:** write `*So can the node answer repeated lookups itself?*`.
+  - Wrong: "The budget protects the app because of three things:" followed by three unrelated bullets.
+  - Right: "First, the budget's selector picks the **`orders-api`** Pods. Then **`minAvailable`** says how many must stay up. Finally, the API server checks both before it agrees to each eviction."
+- **Inline code is always bold:** write `**`orders-api`**` so it renders as **`orders-api`**. This applies to every command name, field, file, IP and resource name in the text (not to code blocks).
+- **Questions to the reader are in italics:** write `*So can we keep some Pods running during a drain?*`.
 - **Voice:** talk to the reader as "you". Use "we" and "let's" around snippets. Be calm and confident, with no hype.
 
 ### Walk-through phrases
@@ -515,7 +518,7 @@ Use these where they fit. Never use the same phrase twice in one tip, and don't 
 
 - Use the official names and spelling: Kubernetes, kubelet, kube-proxy, containerd, etcd, ConfigMap, LoadBalancer, NodePort, CoreDNS, Argo CD.
 - Don't simplify so much that it becomes wrong.
-- **Name the real actor.** A controller writes rules or config; the kernel or the data plane does the work. For example, write "iptables rules that kube-proxy writes send the packet to a CoreDNS Pod", not "kube-proxy rewrites the packet".
+- **Name the real actor.** A controller writes rules or config; the kernel or the data plane does the work. For example, write "iptables rules that kube-proxy writes send the packet to a backend Pod", not "kube-proxy rewrites the packet".
 - **Separate different jobs clearly.** For example, scheduling vs allocation vs runtime injection, sync vs health, or signing vs verification. For CDI: the device plugin or DRA decides which device a Pod gets. CDI describes how that device is injected into the container.
 - **No absolute claims the docs don't make.** Avoid "can't", "never", "always" and "guaranteed" unless the official docs say it. For example, not "it can't clash with Pod or Service IPs", but "it's outside the usual Pod and Service ranges, so pick an IP nothing else on the node uses".
 - **Separate default behavior from optional configuration.** Don't say something "always" happens if it depends on the setup.

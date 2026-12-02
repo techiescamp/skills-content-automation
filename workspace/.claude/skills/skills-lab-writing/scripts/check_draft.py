@@ -128,12 +128,16 @@ prev_level = 1
 prev_kind = None
 callout_count = 0
 canvas_links = set()
+in_hands_on = False   # set at the first code block
+chain_names = {}      # chain name -> first line, in the explanation sections
+CHAIN_RE = re.compile(r"\b(nat|raw|filter|mangle)\s+(PREROUTING|OUTPUT|INPUT|POSTROUTING|FORWARD)\b")
 section_dashes = 0
 
 for kind, content, n in blocks:
     # ---- code blocks ---------------------------------------------------
     if kind == "code":
         lang, body = content
+        in_hands_on = True
         if not lang:
             fail(n, "code block has no language")
         if prev_kind == "code":
@@ -260,6 +264,16 @@ for kind, content, n in blocks:
         fail(n, f"filler word: '{m.group(0)}'")
     if "→" in no_code or "->" in no_code:
         fail(n, "arrow chain in a sentence: tell the flow in sentences")
+    # R01: chain names in the explanation sections (before the hands-on code)
+    if not in_hands_on:
+        for m in CHAIN_RE.finditer(plain(no_code)):
+            chain_names.setdefault(m.group(0), n)
+    # R02: arithmetic in brackets, like "(3 retries + 10s timeout)"
+    if re.search(r"\([^)]*\d[^)]*\+[^)]*\)", plain(no_code)):
+        fail(n, "R02: numbers added up in brackets: write one plain phrase, like 'up to 30 seconds'")
+    # R03: a sentence that starts with "Its" leaves the owner unclear
+    for m in re.finditer(r"(?:^|[.!?]\s+)(Its)\s", plain(no_code)):
+        fail(n, "R03: a sentence starts with 'Its': name the owner, like \"the controller's settings\"")
     paras_in_section += 1
     if need_definition:
         need_definition = False
@@ -389,6 +403,9 @@ for kind, content, n in blocks:
             warn(n, "this output shows errors. Pick a check whose normal output has no errors (for example, a fully qualified name ending in a dot for nslookup), unless the error is the point")
 
 # ---- whole-draft checks --------------------------------------------------
+if len(chain_names) >= 2:
+    first = min(chain_names.values())
+    fail(first, f"R01: iptables chain names in the explanation ({', '.join(sorted(chain_names))}): say what each rule does instead ('the rewrite rule', 'the rule that lets traffic in'). Chain names may appear only in the hands-on part")
 limit = 1100 if hands_on else 1000
 if prose_words > limit:
     fail(0, f"{prose_words} prose words, over the limit of {limit}: cut, then count again")

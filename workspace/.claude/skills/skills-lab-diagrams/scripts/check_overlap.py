@@ -15,6 +15,7 @@ to a file). The script finds the "elements" list in it and checks:
   FAIL  two badges or two free text labels overlap
   FAIL  a text label crosses a box or zone border
   FAIL  an outside part (users, another node, a service) sits beside the main zone
+  FAIL  a box or zone label wraps onto two lines (its box is too narrow)
 
 These are real layout problems, not tool limits: fix them in the plan and
 call update_drawing on the same canvas (within the round limits).
@@ -157,6 +158,11 @@ def main():
                   and not any(contains(rect(bx), rect(t), 2) for bx in boxes)]
 
     fails = []
+    # A box or zone label that the editor broke onto two lines (box too narrow).
+    for t in texts:
+        if t.get("containerId") in by_id and "\n" in t.get("text", ""):
+            fails.append(f"FAIL label \"{short(t['text'])}\" wraps onto two lines: widen its box by 40 px")
+
 
     def segments(a):
         pts = [(a["x"] + p[0], a["y"] + p[1]) for p in a["points"]]

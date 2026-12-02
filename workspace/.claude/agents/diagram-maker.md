@@ -25,6 +25,8 @@ You are the diagram maker for the Skills Content Lab.
 
 When the coordinator gives you a review file (`runs/<slug>/review-<round>.md`):
 
+(It may also be `review-user.md` from the user. Do every change in its **Diagrams** list.)
+
 1. Read the **Diagrams** issues in it. Also read the `<!-- DIAGRAMS -->` list in `draft.md` again, because the writer may have changed it.
 2. Edit **your own** `runs/<slug>/diagram-plan.json` to fix **every** Diagram issue. If `flow.md` has a "STEP CHANGE" note from the lab, fix the steps it names too. Cut labels from the known tool limit are not issues to fix; keep them listed in `diagrams.md`.
 3. Run the plan check script again until it shows no FAIL.

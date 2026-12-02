@@ -58,7 +58,7 @@ This part is only for Claude Code. The desktop app doesn't use it.
      - If a Text issue changes the steps, call `writer` first, then `diagram-maker`.
      - If it has only one kind of issue, call only that agent.
   4. Call `reviewer` again with round 2. Add the words "last round" unless the third-round exception applies (issues likely remain and `timing.md` shows under 45 minutes; then say "not last round"). In the last round, the reviewer saves the draft even if issues are left, and lists them.
-- Never fix issues yourself, and never skip the reviewer's next round after a fix.
+- Never fix issues yourself, and never skip the reviewer's next round after a fix. (In the last round, the reviewer fixes small Text issues itself and reruns `check_draft.py` before saving; see its step 6.)
 - The two skills are in `.claude/skills/skills-lab-writing/SKILL.md` and `.claude/skills/skills-lab-diagrams/SKILL.md`. Each agent reads the skill its step needs (see the agent files). You don't need to load them yourself.
 - **Agents pass data through files**, not long messages. Each topic gets a folder `runs/<slug>/`:
 
@@ -78,3 +78,14 @@ This part is only for Claude Code. The desktop app doesn't use it.
 - If a file is too long for the next agent (for example, a long lab transcript), ask `handoff` to write a short version next to it (for example, `lab-short.md`). It must keep every command, output line and fact the next step needs. Never drop facts.
 - Every agent follows the project instructions and the skill for its step.
 - Run each agent in the **foreground**, except the first `diagram-maker` run (steps 4 to 7 above). A background agent can still write files and use the Excalidraw tools, but a permission prompt would make it wait for a human. It runs in the background only because every tool it needs is in the allow list. Parallel runs in the review loop are two foreground Task calls in one message.
+
+## Fix a saved draft from a review file
+
+Use this when the user says "fix the draft with <file>" and gives a review file (for example `fix-<topic>.md` from the desktop app). The user never edits the draft or the canvas by hand.
+
+1. Find the run folder: the review file names the topic. List `runs/` and pick the folder whose `brief.md` has that topic. If none exists, say so and stop.
+2. Copy the review file to `runs/<slug>/review-user.md`. It has a **Text** list, a **Diagrams** list and, if given, a **Corrected text** block.
+3. Call `writer` in fix mode with `review-user.md`. If the file has a Corrected text block, the writer uses it as the new `draft.md` body, keeps the callout HTML and `{{CANVAS_LINK}}` in place of the `KEEP …` lines, and then runs `check_draft.py`.
+4. Call `diagram-maker` in fix mode with `review-user.md` (same message as step 3, two Task calls). It changes `diagram-plan.json` and calls `update_drawing` on this run's own canvas only. Never a new canvas, and never another drawing.
+5. Call `reviewer` with "last round". It checks the review file's items are all done, runs the scripts, and saves the draft with `create_draft_post`. The Ghost connector can't change or delete the old draft, so this makes a new draft. Say in the reply that the old draft can be deleted in Ghost.
+6. Reply with the new draft link, the canvas link and what changed. Time limit: 20 minutes.

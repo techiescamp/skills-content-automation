@@ -24,6 +24,7 @@ This is the **single list** of everything the user has asked for. It merges the 
 | P11 | The run finishes within 60 minutes (time budget in `claude-code.md`). | Read (`timing.md`) |
 | P13 | Before the lab, Docker must be running (start it if it isn't). If no suitable cluster is available, don't write a draft at all: say so right away (only tested topics get drafts when hands-on is yes). | Read |
 | P12 | Use only this project's instructions and skills. Don't use other skills (devopscube-tip-writer, excalidraw-creator, create-architecture-diagram, humanizer, blog-reviewer, docx). | Read |
+| P14 | Final gate: the draft is saved only when `check_draft.py` shows 0 FAIL on the final text. In the last round, the reviewer fixes small Text issues itself (one or two sentences each) and runs the script again before saving. | Script |
 
 ## T. Structure
 
@@ -83,6 +84,21 @@ This is the **single list** of everything the user has asked for. It merges the 
 | E06 | The beginner-question test passes: after every paragraph, the question a beginner would ask next is answered by the next paragraph. The reviewer writes these questions in the review. | Read |
 | E07 | Someone new to the topic could explain it back after one read: the reviewer writes the tip's core idea in two plain sentences, using only words the tip taught. If it can't be done, E07 fails. | Read |
 
+## R. Repeated review findings (mistakes that came back after a review)
+
+Each run writes the tip from scratch, so a fix the user asked for in one draft is lost unless it is a rule here. When a review finds a mistake that already happened in an earlier draft, add it to this list as a general rule.
+
+| ID | Rule | How |
+|---|---|---|
+| R01 | No low-level internal names in the explanation sections (for example, iptables chain names, kernel function names, internal flags). Say what the thing does: "the rewrite rule", "the rule that lets the traffic in". Diagram box titles follow the same rule; such a name may be a small sub-label only. These names may appear in the hands-on part. | Script + Read |
+| R02 | No sums in brackets in the prose, like "(3 retries + 10s timeout)". Write one plain phrase: "up to 30 seconds". | Script |
+| R03 | Never start a sentence with "Its", or with "It" when the sentence before names two or more things. Name the owner: "the controller's settings". | Script + Read |
+| R04 | Every "so", "since", "because" and "as a result" states a real cause from `research.md`. Test each one: would the second fact still be true if the first were false? If yes, the link is false. Write the real cause, or no linking word. | Read |
+| R05 | A bridge question at the end of a section ("But why does this happen?") is answered in the first one or two paragraphs of the next section, not later. | Read |
+| R06 | The main mechanism of each "How" section is defined with why it matters here, and gets its own short "Think of it like …" analogy. | Read |
+| R07 | When the text says to run a command twice, the code block shows it twice. | Read |
+| R08 | Diagram sub-labels agree with the arrow order. A box drawn after step B can't say "Happens Before B". | Read |
+
 ## A. Accuracy and links
 
 | ID | Rule | How |
@@ -104,7 +120,7 @@ This is the **single list** of everything the user has asked for. It merges the 
 | H04 | **The check is the simplest command whose normal output has no errors.** No NXDOMAIN lines, no "exit code 1" in a successful check; pick a command that avoids them (for example, a fully qualified name ending in a dot). | Read |
 | H05 | Warn about any wait **before** the step that needs it. | Read |
 | H06 | Pin downloads to a tag or commit, never `master` or `main`. | Script |
-| H07 | Never hardcode lab values (Pod suffixes, node names, ClusterIPs) in commands; read them with a command. No output contradicts the prerequisites. | Script + Read |
+| H07 | Never hardcode lab values (Pod suffixes, node names, ClusterIPs) in commands; read them with a command. No output contradicts the prerequisites (for example "0 of 1 updated pods" when the tip asks for two nodes). Show only outputs the reader needs for the point; leave out rollout logs and timings from the test run ("ends in about 5 seconds"). | Script + Read |
 | H08 | One step per code block, with a sentence before it saying what it does and why. A block holds 2 or 3 commands only when they do one job. | Script + Read |
 | H09 | Every code block has a language. No two code blocks next to each other. Lines at most about 100 characters (split with `\`). | Script |
 | H10 | After every output, "Notice …" says what to look at, in plain words. | Read |
@@ -114,7 +130,7 @@ This is the **single list** of everything the user has asked for. It merges the 
 | ID | Rule | How |
 |---|---|---|
 | C01 | At least one 💡 or ⚠️ callout, each 1 to 3 sentences, never in the middle of an explanation or between steps. | Script + Read |
-| C02 | A ⚠️ callout keeps the full warning from the docs: what goes wrong, when, and what to do, with a link. Never weakened to the safe case. | Read |
+| C02 | A ⚠️ callout keeps the full warning from the docs: what goes wrong, when, and what to do, with a link. Never weakened to the safe case, and never swapped for a milder fact. Compare it word for word with the "Warnings to keep" list in `research.md`. | Read |
 | C03 | One 🖼️ callout per diagram, right after the sentence that introduces it, all with the same canvas link and the exact frame name. | Script |
 
 ## M. Metadata and Ghost
@@ -146,3 +162,4 @@ This is the **single list** of everything the user has asked for. It merges the 
 | D15 | No text cut off at a box, zone or frame edge. Cut last letters from the tool's width limit are listed under "Cut labels". | Script |
 | D16 | Result cards (✅ / ❌) are branch points, not stops on the way back. Each arrow has its own line; an answer arrow starts at the part that really sends it. | Read |
 | D17 | Every fact in the diagram matches the tip and the docs (names, directions, order). | Read |
+| D18 | No box or zone label wraps onto two lines. If the editor wraps it, the box is too narrow: widen it by 40 px. | Script |

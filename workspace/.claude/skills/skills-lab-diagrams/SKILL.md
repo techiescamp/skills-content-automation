@@ -13,8 +13,8 @@ Draw **every diagram the tip needs** for a beginner to understand it. There is n
 
 The diagrams are **detailed technical diagrams**. They show how the feature really works, with **more detail than the text**. The writer's diagram list is a starting point, not the limit.
 
-- **Show the real objects in the path,** where they apply: Pods, Service ClusterIPs, iptables or nftables chains and tables (for example, `raw` table `NOTRACK`, `nat` table `DNAT`), the conntrack table, network interfaces (for example, the `nodelocaldns` interface), `hostNetwork` Pods, DaemonSet Pods on **every** node shown, ConfigMaps, and config files such as `/etc/resolv.conf`.
-- **Label the technical values:** IPs (for example, `10.96.0.10`, `169.254.20.10`), ports, protocols (UDP 53, TCP 53, `:9253` metrics), Service names (for example, `kube-dns-upstream`) and rule names.
+- **Show the real objects in the path,** where they apply: Pods, Service ClusterIPs, rules (named by what they do, with the iptables or nftables chain as a small sub-label), kernel tables, network interfaces, `hostNetwork` Pods, DaemonSet Pods on **every** node shown, controllers, ConfigMaps and config files.
+- **Label the technical values:** IPs (for example, a Service IP or a Pod IP), ports, protocols (for example, TCP 443), Service names (for example, `orders-api`) and rule names.
 - **Separate the control path from the data path.** The data path (where packets or requests go) uses solid arrows. The control path (which component writes rules, config or state) uses dashed grey arrows with a short label, for example "Writes iptables Rules".
 - **Never draw a controller as if packets pass through it.** For example, kube-proxy writes iptables rules; packets go through those rules, not through the kube-proxy process. Draw the rules in the path and kube-proxy on the control path.
 - **Show the full round trip** when it matters: the request, the answer, and what happens on a miss or failure.
@@ -51,10 +51,10 @@ The diagrams are **detailed technical diagrams**. They show how the feature real
 
 | The diagram must show… | Use |
 |---|---|
-| A feature that replaces or improves a default path (for example, DNS without and with NodeLocal DNSCache, or iptables vs IPVS) | **Without vs With** comparison |
+| A feature that replaces or improves a default path (for example, without and with a cache, or iptables vs IPVS) | **Without vs With** comparison |
 | Which components exist and how they connect (for example, a controller, its CRDs and the Pods it manages) | **Architecture** diagram |
 | One request or job moving through steps (for example, a DNS query, an image signing pipeline) | **Workflow / request flow** with numbered steps |
-| The use case in the intro: who talks to what, and where it goes wrong (for example, an app, its node and CoreDNS on another node) | **Simple use-case** diagram: 3 to 6 parts, **no numbers**, one ❌ where it goes wrong |
+| The use case in the intro: who talks to what, and where it goes wrong (for example, an app, its node and the service it calls) | **Simple use-case** diagram: 3 to 6 parts, **no numbers**, one ❌ where it goes wrong |
 | A conversation between two or three parties over time (for example, a TLS handshake, an OIDC token exchange) | **Sequence** diagram |
 | States or phases over time (for example, Pod startup, probe timeline, a rollout) | **Lifecycle / timeline** diagram |
 | Options side by side (for example, three scheduling modes) | **Comparison table** diagram |
@@ -68,17 +68,17 @@ A tip can mix types: for example, one Without vs With diagram followed by one re
 
 - **For a Without vs With diagram:** put both paths in **one** diagram, stacked: the old path in the top zone, the new path in the zone below. This shows the difference at a glance.
 - **Draw a shared component once,** outside the zones, and point both paths at it. Never draw the same component twice.
-- **Put outside parts above or below the main zone, never beside it.** Parts that live outside the node or cluster (for example, CoreDNS Pods on other nodes, an upstream DNS server, a registry) go in a row under or over the main zone. Placing them beside the zone makes the diagram wide, leaves empty space next to them, and shrinks everything when the image is scaled to the page width. The plan check script fails when parts beside the main zone add more than 200 px of width.
+- **Put outside parts above or below the main zone, never beside it.** Parts that live outside the node or cluster (for example, Pods on other nodes, an external API, a registry) go in a row under or over the main zone. Placing them beside the zone makes the diagram wide, leaves empty space next to them, and shrinks everything when the image is scaled to the page width. The plan check script fails when parts beside the main zone add more than 200 px of width.
 - **No fake placeholders in labels** like "10.244.y.y". Use a real value from the lab, or plain words ("Pod IP").
 - **Show decision outcomes as result cards:** ✅ for the success outcome (for example, "Cache Found: Resolved Locally") and ❌ for the other outcome (for example, "Cache Not Found"). Use them instead of a diamond with small text.
 - **A result card is a branch point, not a stop on the way back.** Arrows leave it towards what happens next. An answer that comes back is drawn to the part that really receives it (for example, a cache answer goes into the "Answer Cache" box, not into the "❌ Cache Not Found" card).
 - **Each arrow has its own line.** A request and its answer never share one line with two labels on it. Draw them as two parallel arrows 20 px apart, each with its own step number and words, so the reader can see which way each one goes.
-- **An answer arrow starts at the part that sends the answer** (for example, the CoreDNS Pod), not at a rule table it passed on the way.
+- **An answer arrow starts at the part that sends the answer** (for example, the backend Pod), not at a rule table it passed on the way.
 - **One idea per diagram.** About 10 to 25 parts at most per diagram (a part is a node: an icon, a box or a result card). The plan check script fails above 25.
   - **If a flow needs more, split it into two diagrams** in the same canvas, for example "cache hit path" and "cache miss path". Two clear diagrams are better than one crowded one.
   - **Keep "who sets this up" arrows light.** If more than 3 dashed control-path arrows are needed (for example, a Pod that creates an interface, writes raw rules and writes filter rules), group them into one arrow to the group of rules ("Writes The iptables Rules"), or move them to their own small diagram.
 - **Arrows never cross each other** and never run through a label. If two arrows would cross, move a part or route one arrow around with one L-turn. The plan check script warns when two straight arrows cross.
-- **Only things a packet or request really passes through sit in the data path.** A record or table that is only updated on the side (for example, the conntrack table) hangs off the path with a short dashed arrow; the main arrow goes straight from the rule to the target.
+- **Only things a packet or request really passes through sit in the data path.** A record or table that is only updated on the side (for example, a connection table or a cache record) hangs off the path with a short dashed arrow; the main arrow goes straight from the rule to the target.
 
 ## 4. Shape and size
 
@@ -137,18 +137,18 @@ A tip can mix types: for example, one Without vs With diagram followed by one re
 
 - Box names are 1 to 3 words, in official spelling.
 - **Words read as short sentences, not code fragments.** A reader should understand every label without the article.
-  - **Arrow words** read as a sentence with the part they start from: "[source] [arrow words] [target]". For example, kube-proxy → "Writes DNAT Rules" → iptables nat, or node-cache → "Asks CoreDNS Over TCP" → kube-dns-upstream. 2 to 5 words, starting with a verb.
-    - Wrong: "No DNAT", "Endpoint", "DNAT Race", "Writes raw + filter Rules".
-    - Right: "Skips The DNAT Rule", "Sends To CoreDNS Pod", "Race Drops The Query", "Writes NOTRACK Rules".
+  - **Arrow words** read as a sentence with the part they start from: "[source] [arrow words] [target]". For example, kube-proxy → "Writes Service Rules" → iptables, or the drain → "Asks To Evict" → API server. 2 to 5 words, starting with a verb.
+    - Wrong: "No Evict", "Endpoint", "PDB Check", "Writes rules + config".
+    - Right: "Skips The Rewrite Rule", "Sends To The Backend Pod", "Checks The Budget", "Writes Routing Rules".
   - **Sub-text** under a name says what the part does, in 2 to 6 words, and can include the key technical value. At most 2 lines in a box.
-    - Wrong: "PREROUTING, OUTPUT: NOTRACK", "INPUT, OUTPUT: ACCEPT", "1 Entry Per UDP Query".
-    - Right: "Marks DNS Packets NOTRACK", "Lets DNS Packets In", "Tracks Every UDP Lookup".
+    - Wrong: "minAvailable: 2", "INPUT, OUTPUT: ACCEPT", "1 Entry Per Query".
+    - Right: "Keeps 2 Pods Running", "Lets The Traffic In", "Tracks Every Request".
   - **Notes** follow the same rule: a short phrase that says something ("Retry Waits Up To 30 s"), not a bare value.
 - **Start every word in the image with a capital letter**: box names, sub-text, arrow words, zone labels ("Gets Queue Messages", "Sets Replicas 0 To 5"). The only exceptions are official lower-case names and code, which keep their exact spelling (kube-apiserver, kubectl, etcd, `minReplicas`, `queue_messages`).
 - **No em dashes.** Use a colon.
 - Spell-check every label.
 - **No information boxes in the image.** No note panels, condition lists or explanation boxes inside the diagram. That information goes in the tip's text or a callout. Only add a note box if the user asks for one.
-  - **One exception:** a short note, only if it really helps. It is **at most 5 words**, plain text with **no box around it**, placed right next to the part or arrow it describes, within 20 px (for example, "Skips Conntrack" or "Resolved On The Same Node"). A note in empty space, away from its part, is not allowed.
+  - **One exception:** a short note, only if it really helps. It is **at most 5 words**, plain text with **no box around it**, placed right next to the part or arrow it describes, within 20 px (for example, "Skips The Rule" or "Answered On The Same Node"). A note in empty space, away from its part, is not allowed.
 
 ### Icons, labels and steps
 
@@ -258,6 +258,8 @@ The drawing tool sets the width of every text element itself, and for Playpen Sa
 - [ ] Numbered flow with a clear start and end. Every component has at least one arrow.
 - [ ] Arrows end 8 to 10 px before boxes and icons, and are aligned centre to centre. Every arrow label sits next to its own arrow, with equal space around it.
 - [ ] No step badge, label or name on top of a line or border, and no arrow ends inside or on a box or icon: `check_overlap.py` shows 0 FAIL.
+- [ ] No box or zone label wraps onto two lines (give zone labels the plan width the plan check asks for; `check_overlap.py` fails a wrapped label).
+- [ ] Boxes are named by what they do (for example, "Rewrite Rule" or "Budget Check"), not by low-level names a beginner doesn't know (for example, an iptables chain name); such a name may be the small sub-label. Sub-labels agree with the arrow order (checklist R01, R08).
 - [ ] The width check passed, and no text is cut off at a box, zone or frame edge. The export check script ran after the last drawing call, and any label it still reports is listed under "Cut labels".
 - [ ] The spacing check passed: content fills at least 75% of each frame, no gap over 80 px, no large empty areas.
 - [ ] Compared with the reference diagrams: at least as tight, as clear and as easy to follow.

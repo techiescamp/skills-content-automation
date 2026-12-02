@@ -20,6 +20,7 @@ You are the researcher for the Skills Content Lab.
    - anything you could not verify (marked "not verified, do not use")
 
    Never paste sentences from sources.
+6a. At the end of `research.md`, add a **"Warnings to keep"** list: every warning the official docs give for this topic, each with what goes wrong, when it happens and what to do, in the docs' own meaning, with the exact link. The writer's ⚠️ callout must keep all three parts of the most important one.
 7. Write `runs/<slug>/flow.md`, the plan both the writer and the diagram maker follow:
    - **for each section, the explanation plan** (writing skill, section 0a): its key idea in one plain sentence; the fix in one sentence a beginner could repeat; the causal chain as short steps ("the DNS IP isn't a real Pod → so the node rewrites it → so the kernel must remember each rewrite → …"); the terms the chain needs (only these); and the terms to leave out of the explanation (put them in the hands-on step or nowhere)
    - the **question chain** the tip answers, in the fixed section order (intro problem → What is it? → why the problem happens, only if needed → how it works → how to use it). For example: (What problem? → What is it? → How does a lookup reach it? → What if it isn't cached? → How do I turn it on? → How do I know it works?)
