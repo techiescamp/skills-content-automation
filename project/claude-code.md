@@ -2,6 +2,10 @@
 
 This part is only for Claude Code. The desktop app doesn't use it.
 
+## Before every run: check the drawing tools are allowed
+
+Find the drawing tools you have (`create_drawing`, `update_drawing`, `export_drawing`) and note their full names, for example `mcp__<server>__update_drawing`. Read `.claude/settings.json`. If no line in its `allow` list covers that `mcp__<server>__` prefix, **stop before Step 1** and tell the user the one line to add, for example `"mcp__<server>__*"`. A run without this line gets its drawing calls denied halfway through.
+
 ## Models and agents
 
 | Job | Agent | Model |
@@ -52,7 +56,8 @@ This part is only for Claude Code. The desktop app doesn't use it.
 - **The review loop (Step 9), 2 rounds (3 when under 45 minutes, see the time budget):**
   1. Call `reviewer` with the slug and the round number.
   2. Run `python3 .claude/skills/skills-lab-writing/scripts/check_review.py runs/<slug>/review-<round>.md`. If it shows any FAIL (an ID was skipped), send the reviewer back to finish the table before anything else; this doesn't count as a new round. Never accept a review or a save that skipped an ID.
-  2a. If it replies "SAVED", the loop ends.
+  2a. If it replies "READY" (last round), run the **save gate** yourself: `check_draft.py runs/<slug>/draft.md runs/<slug>/meta.json` and `check_overlap.py` on the newest export. If either shows a FAIL, send the FAIL lines back to the reviewer once to fix (text) or to `diagram-maker` in fix mode (diagram), then run the gate again. Then tell the reviewer "save". Never let a draft be saved with a `check_draft.py` FAIL; if one is left after the retry, put it first in the Step 10 reply.
+  2b. If it replies "SAVED", the loop ends.
   3. If it replies "ISSUES", read `runs/<slug>/review-<round>.md`.
      - If it has **both** Text and Diagram issues, and no Text issue changes the numbered steps or `flow.md`, call `writer` and `diagram-maker` in fix mode **at the same time** (two Task calls in one message).
      - If a Text issue changes the steps, call `writer` first, then `diagram-maker`.

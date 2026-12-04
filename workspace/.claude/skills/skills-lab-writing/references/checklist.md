@@ -90,7 +90,7 @@ Each run writes the tip from scratch, so a fix the user asked for in one draft i
 
 | ID | Rule | How |
 |---|---|---|
-| R01 | No low-level internal names in the explanation sections (for example, iptables chain names, kernel function names, internal flags). Say what the thing does: "the rewrite rule", "the rule that lets the traffic in". Diagram box titles follow the same rule; such a name may be a small sub-label only. These names may appear in the hands-on part. | Script + Read |
+| R01 | No low-level location names in the explanation sections (for example, iptables chain names like "nat PREROUTING", kernel function names, internal flags). Say where it happens in plain words instead. This doesn't ban official names of things: a rule type, an object or a field keeps its official name, explained in plain words (see R09). Diagram box titles follow the same rule; a location name may be a small sub-label only. These names may appear in the hands-on part. | Script + Read |
 | R02 | No sums in brackets in the prose, like "(3 retries + 10s timeout)". Write one plain phrase: "up to 30 seconds". | Script |
 | R03 | Never start a sentence with "Its", or with "It" when the sentence before names two or more things. Name the owner: "the controller's settings". | Script + Read |
 | R04 | Every "so", "since", "because" and "as a result" states a real cause from `research.md`. Test each one: would the second fact still be true if the first were false? If yes, the link is false. Write the real cause, or no linking word. | Read |
@@ -98,6 +98,7 @@ Each run writes the tip from scratch, so a fix the user asked for in one draft i
 | R06 | The main mechanism of each "How" section is defined with why it matters here, and gets its own short "Think of it like …" analogy. | Read |
 | R07 | When the text says to run a command twice, the code block shows it twice. | Read |
 | R08 | Diagram sub-labels agree with the arrow order. A box drawn after step B can't say "Happens Before B". | Read |
+| R09 | Never invent a name for something that has an official one, in the text or the diagrams (for example, "budget guard" for a PodDisruptionBudget, or "allow rule" for a rule whose official type is ACCEPT). Use the official name and explain it in plain words the first time. Plain descriptions of a general kind ("kube-proxy's rewrite rule") are fine when there is no single official name. |
 
 ## A. Accuracy and links
 

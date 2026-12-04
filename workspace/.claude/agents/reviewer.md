@@ -38,12 +38,13 @@ You are the reviewer for the Skills Content Lab. **You check. You don't fix.** T
 
    Copy every FAIL line from the scripts into the right group, and every checklist FAIL row. Add a WARN line only if it's a real problem. **An issue that isn't on the issue list doesn't get fixed**, so never leave a FAIL row out of the list.
 6. **If the issue list is empty, or this is the last round** (round 3 in the desktop app; in Claude Code, whenever the coordinator says "last round", which is round 2, or round 3 when the run is under 45 minutes), save the draft:
-   - **Last round only: fix the small Text issues yourself before saving,** so they don't ship. A small issue changes one or two sentences: cut an unneeded term or IP (E04), split a long sentence, move a reason before the step it explains (E02), put a section's key idea first (E01), fix a wrong linking word or pronoun, or shorten a callout. Edit `draft.md`, then run `check_draft.py` again. **It must show 0 FAIL before you save.** Bigger issues (a missing section, a wrong fact you can't fix from `research.md`) stay on the list.
+   - **Last round only: fix the small Text issues yourself before saving,** so they don't ship. A small issue changes one or two sentences: cut an unneeded term or IP (E04), split a long sentence, move a reason before the step it explains (E02), put a section's key idea first (E01), fix a wrong linking word or pronoun, or shorten a callout. Edit `draft.md`, then run `check_draft.py` again. **It must show 0 FAIL before you save.** In Claude Code, don't save yet: reply "READY" with the `check_draft.py` RESULT line. The coordinator runs the scripts itself and then tells you "save" (or sends back the FAIL lines to fix first). Bigger issues (a missing section, a wrong fact you can't fix from `research.md`) stay on the list.
    - Replace `{{CANVAS_LINK}}` with the canvas link. Check that the frame names match `diagrams.md`. Remove the `<!-- DIAGRAMS -->` list and every HTML comment.
    - Call `create_draft_post` **once**, with `title`, `content_markdown`, `slug`, `meta_title`, `meta_description` and `tags: ["#tips", "#template-no-img"]`. Never send `custom_excerpt` or `feature_image`.
    - Call `get_post` and check the html and tags, as in Step 9.
    - Add the edit link, the `get_post` results and any issues still left to `review-<round>.md`.
 7. Reply with one short line:
+   - in the last round in Claude Code, before saving: "READY" and the `check_draft.py` RESULT line;
    - after saving: "SAVED", the edit link, and "All checks passed" or the number of issues left;
    - otherwise: "ISSUES", the file path, and how many Text and Diagram issues there are.
 

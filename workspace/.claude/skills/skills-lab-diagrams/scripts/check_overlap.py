@@ -16,6 +16,7 @@ to a file). The script finds the "elements" list in it and checks:
   FAIL  a text label crosses a box or zone border
   FAIL  an outside part (users, another node, a service) sits beside the main zone
   FAIL  a box or zone label wraps onto two lines (its box is too narrow)
+  FAIL  a text sits on top of an icon image
 
 These are real layout problems, not tool limits: fix them in the plan and
 call update_drawing on the same canvas (within the round limits).
@@ -162,6 +163,16 @@ def main():
     for t in texts:
         if t.get("containerId") in by_id and "\n" in t.get("text", ""):
             fails.append(f"FAIL label \"{short(t['text'])}\" wraps onto two lines: widen its box by 40 px")
+    # Text on top of an icon image (the icon hides the words, or the words hide the icon).
+    for t in texts:
+        tr = (t["x"], t["y"], t["x"] + t["width"], t["y"] + t["height"])
+        for im in images:
+            ir = (im["x"], im["y"], im["x"] + im["width"], im["y"] + im["height"])
+            ox = min(tr[2], ir[2]) - max(tr[0], ir[0])
+            oy = min(tr[3], ir[3]) - max(tr[1], ir[1])
+            if ox > 3 and oy > 3:
+                fails.append(f"FAIL text \"{short(t['text'])}\" sits on an icon: move the text beside the icon or make the icon smaller")
+                break
 
 
     def segments(a):
